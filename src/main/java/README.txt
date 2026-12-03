@@ -1,4 +1,4 @@
-MAJAK - PRVNI CAST (OOP PRO ZACATECNIKY)
+MAJAK
 
 Obsah:
 - Main.java             jen spusti hru
