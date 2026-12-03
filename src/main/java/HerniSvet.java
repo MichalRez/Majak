@@ -9,7 +9,7 @@ public class HerniSvet {
 
     public HerniSvet() throws FileNotFoundException {
         NacitatLokality nacitac = new NacitatLokality();
-        lokality = nacitac.nacti("lokality.txt");
+        lokality = nacitac.nacti("src/lokality.txt");
         aktualniLokalita = najdiLokalitu(TypLokality.PRISTAV);
         vstup = new Scanner(System.in);
     }
