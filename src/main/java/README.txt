@@ -1,5 +1,11 @@
 MAJAK
 
+Tym:
+Jan Koncickc
+Michal Rezac
+Sebastian Skuba
+Hugo Haufert
+
 Obsah:
 - Main.java             jen spusti hru
 - HerniSvet.java        prikazy a pohyb hrace
