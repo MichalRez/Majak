@@ -21,7 +21,7 @@ public class HerniSvet {
 
         boolean hrajeSe = true;
         while (hrajeSe) {
-            System.out.print("\n> ");
+            System.out.print("Prikazy: jdi (smer), prohledni, konec\n\n> ");
             String prikaz = vstup.nextLine().trim().toLowerCase();
 
             if (prikaz.equals("konec")) {
