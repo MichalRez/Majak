@@ -1,3 +1,5 @@
+package majak;
+
 public class Lokalita {
     private TypLokality typ;
     private String nazev;

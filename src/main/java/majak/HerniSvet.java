@@ -1,3 +1,5 @@
+package majak;
+
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.Scanner;
@@ -9,7 +11,7 @@ public class HerniSvet {
 
     public HerniSvet() throws FileNotFoundException {
         NacitatLokality nacitac = new NacitatLokality();
-        lokality = nacitac.nacti("src/lokality.txt");
+        lokality = nacitac.nacti("lokality.txt");
         aktualniLokalita = najdiLokalitu(TypLokality.PRISTAV);
         vstup = new Scanner(System.in);
     }
@@ -21,7 +23,7 @@ public class HerniSvet {
 
         boolean hrajeSe = true;
         while (hrajeSe) {
-            System.out.print("Prikazy: jdi (smer), prohledni, konec\n\n> ");
+            System.out.print("\n> ");
             String prikaz = vstup.nextLine().trim().toLowerCase();
 
             if (prikaz.equals("konec")) {

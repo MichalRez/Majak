@@ -1,3 +1,5 @@
+package majak;
+
 public enum TypLokality {
     PRISTAV,
     SKLAD,

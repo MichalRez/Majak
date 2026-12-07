@@ -1,4 +1,8 @@
+target/
+out/
+*.class
 .idea/
 *.iml
-out/
-target/
+*.log
+ulozena_hra.txt
+*.tmp

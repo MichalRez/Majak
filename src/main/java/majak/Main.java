@@ -1,3 +1,5 @@
+package majak;
+
 import java.io.FileNotFoundException;
 
 public class Main {
@@ -6,7 +8,7 @@ public class Main {
             HerniSvet hra = new HerniSvet();
             hra.spust();
         } catch (FileNotFoundException e) {
-            System.out.println("Nepodařilo se nacist soubor lokality.txt.");
+            System.out.println("Nepodarilo se nacist soubor lokality.txt.");
         }
     }
 }
