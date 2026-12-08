@@ -3,6 +3,7 @@ package majak;
 import java.util.ArrayList;
 
 public class Hrac {
+
     private TypLokality pozice = TypLokality.PRISTAV;
     private final ArrayList<Predmet> inventar = new ArrayList<>();
 
@@ -11,16 +12,17 @@ public class Hrac {
     }
 
     public void setPozice(TypLokality pozice) {
-        if (pozice = null) throw new IllegalArgumentException("Neplatna pozice.");
+        if (pozice == null) throw new IllegalArgumentException("Neplatna pozice.");
         this.pozice = pozice;
     }
 
     public ArrayList<Predmet> getInventar() {
-        return inventar;
+        return new ArrayList<>(inventar);
     }
 
+    // Stream API: zjisteni, jestli ma hrac predmet s danym nazvem.
     public boolean maPredmet(String id) {
-        return inventar.stream().anyMatch(p -> p.getId() == id);
+        return inventar.stream().anyMatch(p -> p.getId().equalsIgnoreCase(id));
     }
 
     public boolean vezmi(Predmet predmet) {
@@ -28,20 +30,21 @@ public class Hrac {
             return false;
         }
         pridejPredmet(predmet);
+        return true;
     }
 
     public boolean poloz(String id) {
         Predmet predmet = najdiVInventari(id);
         if (predmet == null) return false;
         inventar.remove(predmet);
-        predmet.setUmisteni(pozice.name);
+        predmet.setUmisteni(pozice.name());
         return true;
     }
 
     public boolean odeber(String id) {
         Predmet predmet = najdiVInventari(id);
         if (predmet == null) return false;
-        inventar.remove(predmet)
+        inventar.remove(predmet);
         predmet.setUmisteni("SPOTREBOVANO");
         return true;
     }
