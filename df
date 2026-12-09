@@ -1,0 +1,84 @@
+warning: in the working copy of 'src/main/java/majak/Lokalita.java', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/src/main/java/majak/Lokalita.java b/src/main/java/majak/Lokalita.java[m
+[1mindex 167a35c..db244c6 100644[m
+[1m--- a/src/main/java/majak/Lokalita.java[m
+[1m+++ b/src/main/java/majak/Lokalita.java[m
+[36m@@ -1,17 +1,17 @@[m
+ package majak;[m
+ [m
+ public class Lokalita {[m
+[31m-    private TypLokality typ;[m
+[31m-    private String nazev;[m
+[31m-    private String popis;[m
+[31m-    private TypLokality sever;[m
+[31m-    private TypLokality jih;[m
+[31m-    private TypLokality vychod;[m
+[31m-    private TypLokality zapad;[m
+[32m+[m[32m    private final TypLokality typ;[m
+[32m+[m[32m    private final String nazev;[m
+[32m+[m[32m    private final String popis;[m
+[32m+[m[32m    private final TypLokality sever;[m
+[32m+[m[32m    private final TypLokality jih;[m
+[32m+[m[32m    private final TypLokality vychod;[m
+[32m+[m[32m    private final TypLokality zapad;[m
+ [m
+     public Lokalita(TypLokality typ, String nazev, String popis,[m
+[31m-                   TypLokality sever, TypLokality jih,[m
+[31m-                   TypLokality vychod, TypLokality zapad) {[m
+[32m+[m[32m                    TypLokality sever, TypLokality jih,[m
+[32m+[m[32m                    TypLokality vychod, TypLokality zapad) {[m
+         this.typ = typ;[m
+         this.nazev = nazev;[m
+         this.popis = popis;[m
+[36m@@ -21,33 +21,30 @@[m [mpublic class Lokalita {[m
+         this.zapad = zapad;[m
+     }[m
+ [m
+[31m-    public TypLokality getTyp() {[m
+[31m-        return typ;[m
+[31m-    }[m
+[32m+[m[32m    public TypLokality getTyp() { return typ; }[m
+[32m+[m[32m    public String getNazev() { return nazev; }[m
+[32m+[m[32m    public String getPopis() { return popis; }[m
+ [m
+     public TypLokality getVychod(String smer) {[m
+[31m-        if (smer.equals("sever")) {[m
+[31m-            return sever;[m
+[31m-        } else if (smer.equals("jih")) {[m
+[31m-            return jih;[m
+[31m-        } else if (smer.equals("vychod")) {[m
+[31m-            return vychod;[m
+[31m-        } else if (smer.equals("zapad")) {[m
+[31m-            return zapad;[m
+[31m-        }[m
+[32m+[m[32m        if (smer.equals("sever")) return sever;[m
+[32m+[m[32m        if (smer.equals("jih")) return jih;[m
+[32m+[m[32m        if (smer.equals("vychod")) return vychod;[m
+[32m+[m[32m        if (smer.equals("zapad")) return zapad;[m
+         return null;[m
+     }[m
+ [m
+[32m+[m[32m    public String vypisVychody() {[m
+[32m+[m[32m        String vysledek = "Vychody:";[m
+[32m+[m[32m        if (sever != null) vysledek += " sever";[m
+[32m+[m[32m        if (jih != null) vysledek += " jih";[m
+[32m+[m[32m        if (vychod != null) vysledek += " vychod";[m
+[32m+[m[32m        if (zapad != null) vysledek += " zapad";[m
+[32m+[m[32m        return vysledek;[m
+[32m+[m[32m    }[m
+[32m+[m
+     public void vypisInformace() {[m
+[31m-        System.out.println();[m
+[31m-        System.out.println("=== " + nazev + " ===");[m
+[32m+[m[32m        System.out.println("\n=== " + nazev + " ===");[m
+         System.out.println(popis);[m
+[31m-        System.out.print("Vychody: ");[m
+[31m-[m
+[31m-        if (sever != null) System.out.print("sever ");[m
+[31m-        if (jih != null) System.out.print("jih ");[m
+[31m-        if (vychod != null) System.out.print("vychod ");[m
+[31m-        if (zapad != null) System.out.print("zapad ");[m
+[31m-        System.out.println();[m
+[32m+[m[32m        System.out.println(vypisVychody());[m
+     }[m
+ }[m

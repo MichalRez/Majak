@@ -1,17 +1,19 @@
 package majak;
 
 public class Lokalita {
-    private TypLokality typ;
-    private String nazev;
-    private String popis;
-    private TypLokality sever;
-    private TypLokality jih;
-    private TypLokality vychod;
-    private TypLokality zapad;
+    private final TypLokality typ;
+    private final String nazev;
+    private final String popis;
+    private final TypLokality sever;
+    private final TypLokality jih;
+    private final TypLokality vychod;
+    private final TypLokality zapad;
 
-    public Lokalita(TypLokality typ, String nazev, String popis,
-                   TypLokality sever, TypLokality jih,
-                   TypLokality vychod, TypLokality zapad) {
+    public Lokalita(
+            TypLokality typ, String nazev, String popis,
+            TypLokality sever, TypLokality jih,
+            TypLokality vychod, TypLokality zapad)
+    {
         this.typ = typ;
         this.nazev = nazev;
         this.popis = popis;
@@ -21,33 +23,30 @@ public class Lokalita {
         this.zapad = zapad;
     }
 
-    public TypLokality getTyp() {
-        return typ;
-    }
+    public TypLokality getTyp() { return typ; }
+    public String getNazev() { return nazev; }
+    public String getPopis() { return popis; }
 
     public TypLokality getVychod(String smer) {
-        if (smer.equals("sever")) {
-            return sever;
-        } else if (smer.equals("jih")) {
-            return jih;
-        } else if (smer.equals("vychod")) {
-            return vychod;
-        } else if (smer.equals("zapad")) {
-            return zapad;
-        }
+        if (smer.equals("sever")) return sever;
+        if (smer.equals("jih")) return jih;
+        if (smer.equals("vychod")) return vychod;
+        if (smer.equals("zapad")) return zapad;
         return null;
     }
 
-    public void vypisInformace() {
-        System.out.println();
-        System.out.println("=== " + nazev + " ===");
-        System.out.println(popis);
-        System.out.print("Vychody: ");
+    public String vypisVychody() {
+        String vysledek = "Vychody:";
+        if (sever != null) vysledek += " sever";
+        if (jih != null) vysledek += " jih";
+        if (vychod != null) vysledek += " vychod";
+        if (zapad != null) vysledek += " zapad";
+        return vysledek;
+    }
 
-        if (sever != null) System.out.print("sever ");
-        if (jih != null) System.out.print("jih ");
-        if (vychod != null) System.out.print("vychod ");
-        if (zapad != null) System.out.print("zapad ");
-        System.out.println();
+    public void vypisInformace() {
+        System.out.println("\n=== " + nazev + " ===");
+        System.out.println(popis);
+        System.out.println(vypisVychody());
     }
 }

@@ -1,45 +1,54 @@
 package majak;
 
-import java.io.File;
-import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Scanner;
 
 public class NacitatLokality {
 
-    public ArrayList<Lokalita> nacti(String nazevSouboru) throws FileNotFoundException {
+    public ArrayList<Lokalita> nacti(String nazevSouboru) throws IOException {
         ArrayList<Lokalita> lokality = new ArrayList<>();
-        Scanner soubor = new Scanner(new File(nazevSouboru), "UTF-8");
-
-        while (soubor.hasNextLine()) {
-            String radek = soubor.nextLine();
-            if (radek.trim().isEmpty()) {
-                continue;
-            }
-
-            String[] casti = radek.split(";", -1);
-
-            TypLokality typ = TypLokality.valueOf(casti[0]);
-            String nazev = casti[1];
-            String popis = casti[2];
-            TypLokality sever = prevedTyp(casti[3]);
-            TypLokality jih = prevedTyp(casti[4]);
-            TypLokality vychod = prevedTyp(casti[5]);
-            TypLokality zapad = prevedTyp(casti[6]);
-
-            Lokalita lokalita = new Lokalita(typ, nazev, popis,
-                    sever, jih, vychod, zapad);
-            lokality.add(lokalita);
+        HashSet<TypLokality> pouziteTypy = new HashSet<>();
+        InputStream soubor = getClass().getClassLoader().getResourceAsStream(nazevSouboru);
+        if (soubor == null) {
+            throw new IOException("Chybi soubor s lokalitami: " + nazevSouboru);
         }
 
-        soubor.close();
+        try (Scanner ctecka = new Scanner(soubor, "UTF-8")) {
+            int cisloRadku = 0;
+            while (ctecka.hasNextLine()) {
+                cisloRadku++;
+                String radek = ctecka.nextLine().trim();
+                if (radek.isEmpty() || radek.startsWith("#")) continue;
+                String[] casti = radek.split(";", -1);
+                if (casti.length != 7) {
+                    throw new IOException("Chybny radek v lokalitach: " + cisloRadku);
+                }
+                try {
+                    TypLokality typ = TypLokality.valueOf(casti[0].trim());
+                    if (!pouziteTypy.add(typ)) {
+                        throw new IOException("Duplicitni lokalita: " + typ);
+                    }
+                    Lokalita lokalita = new Lokalita(typ, casti[1].trim(), casti[2].trim(),
+                            prevedTyp(casti[3]), prevedTyp(casti[4]),
+                            prevedTyp(casti[5]), prevedTyp(casti[6]));
+                    lokality.add(lokalita);
+                } catch (IllegalArgumentException e) {
+                    throw new IOException("Neplatny typ lokality na radku " + cisloRadku, e);
+                }
+            }
+        }
+        if (lokality.size() != TypLokality.values().length) {
+            throw new IOException("Soubor musi obsahovat vsech sest lokalit.");
+        }
         return lokality;
     }
 
     private TypLokality prevedTyp(String text) {
-        if (text.equals("-")) {
-            return null;
-        }
+        text = text.trim();
+        if (text.equals("-")) return null;
         return TypLokality.valueOf(text);
     }
 }
