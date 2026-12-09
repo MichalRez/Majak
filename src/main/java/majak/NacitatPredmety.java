@@ -7,16 +7,14 @@ import java.util.Scanner;
 
 
 public class NacitatPredmety {
-    public ArrayList <Predmet> nacti(String nazevSouboru) throws Exception {
-        ArrayList<Predmet> predmety = new ArrayList<>() ;
+    public ArrayList<Predmet> nacti(String nazevSouboru) throws Exception {
+        ArrayList<Predmet> predmety = new ArrayList<>();
         HashSet<String> pouziteId = new HashSet<>();
-
         InputStream soubor = getClass().getClassLoader().getResourceAsStream(nazevSouboru);
         if (soubor == null) throw new Exception("Chybi soubor: " + nazevSouboru);
 
         try (Scanner ctecka = new Scanner(soubor, "UTF-8")) {
             int cisloRadku = 0;
-
             while (ctecka.hasNextLine()) {
                 cisloRadku++;
                 String radek = ctecka.nextLine().trim();
@@ -27,10 +25,20 @@ public class NacitatPredmety {
                 if (id.isEmpty() || !pouziteId.add(id)) {
                     throw new Exception("Duplicitni nebo prazdne ID na radku " + cisloRadku);
                 }
+
                 try {
-                    predmety.add(new Predmet(id, casti[1].trim(), casti[2].trim(), casti[3].trim()));
-                }
-                catch (IllegalArgumentException e) {
+                    if (casti[4].trim().equals("NEBEZPECNY")) {
+                        if (casti[5].trim().isEmpty() || casti[6].trim().isEmpty()) {
+                            throw new IllegalArgumentException("Chybi pravidla nastrahy.");
+                        }
+                        predmety.add(new NebezpecnyPredmet(id, casti[1].trim(), casti[2].trim(),
+                                casti[3].trim(), casti[5].trim(), casti[6].trim()));
+                    } else if (casti[4].trim().equals("BEZNY")) {
+                        predmety.add(new Predmet(id, casti[1].trim(), casti[2].trim(), casti[3].trim()));
+                    } else {
+                        throw new IllegalArgumentException("Neznamy typ predmetu.");
+                    }
+                } catch (IllegalArgumentException e) {
                     throw new Exception("Neplatny predmet na radku " + cisloRadku, e);
                 }
             }
