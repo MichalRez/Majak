@@ -1,8 +1,24 @@
 package majak;
 
 public class HerniPravidla {
-    public String mluv(HerniStav stav) { return "Zatim nelze mluvit."; }
-    public String pouzij(HerniStav stav, String zadani) { return "Zatim nelze pouzivat predmety."; }
-    public String aktivujSvetlo(HerniStav stav) { return "Zatim nejde zapnout svetlo."; }
-    public String ukoly(HerniStav stav) { return "Rozsvit majak."; }
+    private final Strazce strazce = new Strazce();
+
+    public String mluv(HerniStav stav) {
+        return strazce.promluv(stav);
+    }
+
+    public String pouzij(HerniStav stav, String zadani) {
+        if (zadani.equals("denik strazce")) {
+            return strazce.prijmiDenik(stav);
+        }
+        return "Tento predmet nelze takto pouzit.";
+    }
+
+    public String aktivujSvetlo(HerniStav stav) {
+        return "Nejprve musis opravit napajeni.";
+    }
+
+    public String ukoly(HerniStav stav) {
+        return "Hlavni ukol: Rozsvit majak. Nejprve ziskej klic od strazce.";
+    }
 }
