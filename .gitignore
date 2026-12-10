@@ -5,4 +5,5 @@ out/
 *.iml
 *.log
 ulozena_hra.txt
+autosave.txt
 *.tmp

@@ -5,26 +5,49 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Scanner;
+import java.util.Set;
 
 public class HerniSvet {
+    private static final String MENU = "Zadej 'nova', 'nacti', 'nacti autosave' nebo 'konec'.";
+    // Prikazy, po kterych se autosave nedela: jen nacitaji/zakladaji hru, nebo ji ukoncuji.
+    private static final Set<String> BEZ_AUTOSAVE = Set.of("nova", "nacti", "nacti autosave", "uloz", "konec");
+
     private final ArrayList<Lokalita> lokality;
     private final HerniPravidla pravidla = new HerniPravidla();
     private final UkladaniHry ukladani = new UkladaniHry();
-    private final Path souborUlozeni = Path.of("ulozena_hra.txt");
+    private final Path souborUlozeni;
+    private final Path souborAutosave;
     private HerniStav stav;
     private final Scanner vstup;
+    // Stav, ke kteremu se porovnavaji zmeny: posledni autosave, nebo stav po nove hre / nacteni.
+    // Autosave se zapise, jen kdyz se od nej stav lisi.
+    private String posledniAutosave;
+    private boolean zemrelVTomtoTahu;
 
     public HerniSvet() throws IOException {
+        this(Path.of("ulozena_hra.txt"), Path.of("autosave.txt"));
+    }
+
+    // Umoznuje testum pouzit vlastni soubory misto tech skutecnych.
+    public HerniSvet(Path souborUlozeni, Path souborAutosave) throws IOException {
+        this.souborUlozeni = souborUlozeni;
+        this.souborAutosave = souborAutosave;
         lokality = new NacitatLokality().nacti("lokality.txt");
-        stav = HerniStav.novaHra();
+        nastavStav(HerniStav.novaHra());
         vstup = new Scanner(System.in);
     }
 
     public HerniStav getStav() {return stav;}
 
+    // Kazdy novy stav (nova hra, nacteni, restart po smrti) se stava vychozim bodem pro autosave.
+    private void nastavStav(HerniStav novy) {
+        stav = novy;
+        posledniAutosave = ukladani.prevedNaText(novy);
+    }
+
     public void spust() {
         System.out.println("Vitej ve hre Majak!");
-        System.out.println("Zadej 'nova', 'nacti', nebo 'konec'.");
+        System.out.println(MENU);
         boolean vMenu = true;
 
         while (true) {
@@ -36,8 +59,9 @@ public class HerniSvet {
             String prikaz = vstup.nextLine().trim();
             String normalni = prikaz.toLowerCase();
 
-            if (vMenu && !normalni.equals("nova") && !normalni.equals("nacti") && !normalni.equals("konec")) {
-                System.out.println("Zadej 'nova', 'nacti', nebo 'konec'.");
+            if (vMenu && !normalni.equals("nova") && !normalni.equals("nacti")
+                    && !normalni.equals("nacti autosave") && !normalni.equals("konec")) {
+                System.out.println(MENU);
                 continue;
             }
             boolean konec = normalni.equals("konec");
@@ -51,7 +75,7 @@ public class HerniSvet {
         }
     }
 
-        // pro testy?
+    // Provede prikaz a pokud se tim zmenil stav hry, ulozi ho do autosave.
     public String provedPrikaz(String prikaz)
     {
     if (prikaz == null || prikaz.trim().isEmpty()) return "";
@@ -59,8 +83,34 @@ public class HerniSvet {
     // oprava pripadnych typos
     String text = prikaz.trim().toLowerCase().replaceAll("\\s+", " ");
 
+    zemrelVTomtoTahu = false;
+    String vysledek = vykonej(text);
+    if (!BEZ_AUTOSAVE.contains(text)) {
+        String chyba = autosave();
+        if (chyba != null) vysledek += "\n" + chyba;
+    }
+    return vysledek;
+    }
+
+    private String autosave() {
+        // Po smrti nechame v autosave stav pred osudnym tahem, hrac se k nemu muze vratit.
+        // Rozsviceny majak znamena konec hry, ten uz se neuklada.
+        if (zemrelVTomtoTahu || stav.isSvetloZapnute()) return null;
+        String obsah = ukladani.prevedNaText(stav);
+        if (obsah.equals(posledniAutosave)) return null;
+        try {
+            ukladani.uloz(stav, souborAutosave);
+            posledniAutosave = obsah;
+            return null;
+        } catch (IOException e) {
+            return "(Autosave selhal: " + e.getMessage() + ")";
+        }
+    }
+
+    private String vykonej(String text) {
     if (text.equals("konec")) return "konec hry.";
-    if (text.equals("nacti")) return nacti();
+    if (text.equals("nacti autosave")) return nacti(souborAutosave, "Hra nactena z autosave.");
+    if (text.equals("nacti")) return nacti(souborUlozeni, "Hra nactena.");
     if (text.equals("nova")) return novaHra();
     if (text.equals("uloz")) return uloz();
     if (text.equals("prohledni")) return prohledni();
@@ -161,8 +211,9 @@ public class HerniSvet {
     }
 
     private String restartPoSmrti(String zprava) {
+        zemrelVTomtoTahu = true;
         try {
-            stav = HerniStav.novaHra();
+            nastavStav(HerniStav.novaHra());
             return zprava + "\nZemrel jsi. Zacinas znovu v pristavu.";
         } catch(IOException e) {
             return zprava + "\nNepodarilo se obnovit svet: " + e.getMessage();
@@ -171,7 +222,7 @@ public class HerniSvet {
 
     private String novaHra() {
         try {
-            stav = HerniStav.novaHra();
+            nastavStav(HerniStav.novaHra());
             return "Nova hra.\n" + prohledni();
         } catch(IOException e) {
             return "Nova hra se nepodarila: " + e.getMessage();
@@ -187,11 +238,11 @@ public class HerniSvet {
         }
     }
 
-    private String nacti() {
+    private String nacti(Path soubor, String zprava) {
         try {
-            HerniStav nacteny = ukladani.nacti(souborUlozeni);
-            stav = nacteny;
-            return "Hra nactena.\n" + prohledni();
+            HerniStav nacteny = ukladani.nacti(soubor);
+            nastavStav(nacteny);
+            return zprava + "\n" + prohledni();
         } catch(IOException e) {
             return "Hru nelze nacist: " + e.getMessage();
         }
@@ -199,7 +250,8 @@ public class HerniSvet {
 
     private String napoveda() {
         return "Prikazy: 'nova', 'jdi sever'(jih/vychod/zapad), 'prohledni' \n 'vezmi predmet', 'poloz predmet', "
-                + "'inventar', 'mluv strazce' \n 'pouzij predmet cil', 'aktivuj svetlo', 'ukoly', 'uloz' \n 'nacti', 'napoveda', 'konec'";
+                + "'inventar', 'mluv strazce' \n 'pouzij predmet cil', 'aktivuj svetlo', 'ukoly', 'uloz' \n 'nacti', 'nacti autosave', 'napoveda', 'konec'"
+                + "\n Hra se po kazdem tahu automaticky uklada do autosave.";
     }
 
 

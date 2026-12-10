@@ -11,18 +11,7 @@ import java.util.HashMap;
 public class UkladaniHry {
     // Zapisujeme nejprve do pomocneho souboru, abychom neznicili stary save.
     public void uloz(HerniStav stav, Path soubor) throws IOException {
-        StringBuilder obsah = new StringBuilder();
-        obsah.append("pozice=").append(stav.getHrac().getPozice()).append("\n");
-        obsah.append("dvere=").append(stav.isDvereOdemcene()).append("\n");
-        obsah.append("proud=").append(stav.isProudZapnuty()).append("\n");
-        obsah.append("svetlo=").append(stav.isSvetloZapnute()).append("\n");
-        obsah.append("mrtvy=").append(stav.isMrtvy()).append("\n");
-        obsah.append("alternativniKonec=").append(stav.isAlternativniKonec()).append("\n");
-        obsah.append("ukol=").append(stav.getUkolStrazce().getStav()).append("\n");
-        for (Predmet predmet : stav.getPredmety()) {
-            obsah.append("predmet.").append(predmet.getId()).append("=")
-                    .append(predmet.getUmisteni()).append("\n");
-        }
+        String obsah = prevedNaText(stav);
         Path docasny = soubor.resolveSibling(soubor.getFileName() + ".tmp");
         try {
             Files.writeString(docasny, obsah, StandardCharsets.UTF_8);
@@ -35,6 +24,23 @@ public class UkladaniHry {
         } finally {
             Files.deleteIfExists(docasny);
         }
+    }
+
+    // Textova podoba stavu; autosave podle ni pozna, jestli se od minula neco zmenilo.
+    public String prevedNaText(HerniStav stav) {
+        StringBuilder obsah = new StringBuilder();
+        obsah.append("pozice=").append(stav.getHrac().getPozice()).append("\n");
+        obsah.append("dvere=").append(stav.isDvereOdemcene()).append("\n");
+        obsah.append("proud=").append(stav.isProudZapnuty()).append("\n");
+        obsah.append("svetlo=").append(stav.isSvetloZapnute()).append("\n");
+        obsah.append("mrtvy=").append(stav.isMrtvy()).append("\n");
+        obsah.append("alternativniKonec=").append(stav.isAlternativniKonec()).append("\n");
+        obsah.append("ukol=").append(stav.getUkolStrazce().getStav()).append("\n");
+        for (Predmet predmet : stav.getPredmety()) {
+            obsah.append("predmet.").append(predmet.getId()).append("=")
+                    .append(predmet.getUmisteni()).append("\n");
+        }
+        return obsah.toString();
     }
 
     public HerniStav nacti(Path soubor) throws IOException {
@@ -76,8 +82,10 @@ public class UkladaniHry {
         if (hodnoty.size() != 7 + stav.getPredmety().size()) {
             throw new IOException("Ulozena hra ma neocekavany pocet polozek.");
         }
-        if (stav.isSvetloZapnute() && !stav.isProudZapnuty()) {
-            throw new IOException("Majak nemuze svitit bez proudu.");
+        // Po smrti se hra hned restartuje a po rozsviceni majaku konci,
+        // takze takovy stav nemuze v radne ulozene hre nikdy byt.
+        if (stav.isMrtvy() || stav.isAlternativniKonec() || stav.isSvetloZapnute()) {
+            throw new IOException("Ulozena hra obsahuje jiz skoncenou hru.");
         }
         if (stav.getHrac().getPozice() == TypLokality.VEZ && !stav.isProudZapnuty()) {
             throw new IOException("Nelze byt ve vezi bez proudu.");
@@ -86,13 +94,36 @@ public class UkladaniHry {
                 || stav.getHrac().getPozice() == TypLokality.VEZ) && !stav.isDvereOdemcene()) {
             throw new IOException("Nelze byt za zamcenymi dvermi.");
         }
-        if (stav.getUkolStrazce().getStav().equals("SPLNENY")) {
-            if (!stav.najdiPredmet("denik").getUmisteni().equals("SPOTREBOVANO")
-                    || stav.najdiPredmet("klic").getUmisteni().equals("NEZISKANY")) {
-                throw new IOException("Stav ukolu nesouhlasi s predmety.");
+        zkontrolujPredmety(stav);
+        return stav;
+    }
+
+    // Stav ukolu, dveri a proudu musi odpovidat tomu, kde jsou predmety.
+    private void zkontrolujPredmety(HerniStav stav) throws IOException {
+        for (Predmet predmet : stav.getPredmety()) {
+            String id = predmet.getId();
+            if (predmet.getUmisteni().equals("SPOTREBOVANO") && !id.equals("denik") && !id.equals("pojistka")) {
+                throw new IOException("Predmet nemohl byt spotrebovan: " + id);
+            }
+            if (predmet.getUmisteni().equals("NEZISKANY") && !id.equals("klic")) {
+                throw new IOException("Predmet nemuze byt neziskany: " + id);
             }
         }
-        return stav;
+        boolean ukolSplneny = stav.getUkolStrazce().getStav().equals("SPLNENY");
+        boolean denikPredany = stav.najdiPredmet("denik").getUmisteni().equals("SPOTREBOVANO");
+        boolean klicZiskany = !stav.najdiPredmet("klic").getUmisteni().equals("NEZISKANY");
+        boolean pojistkaVlozena = stav.najdiPredmet("pojistka").getUmisteni().equals("SPOTREBOVANO");
+
+        // Denik se preda strazci a ten za nej hned da klic -> vse nastane najednou.
+        if (ukolSplneny != denikPredany || ukolSplneny != klicZiskany) {
+            throw new IOException("Stav ukolu nesouhlasi s predmety.");
+        }
+        if (stav.isDvereOdemcene() && !klicZiskany) {
+            throw new IOException("Dvere nemohou byt odemcene bez klice.");
+        }
+        if (stav.isProudZapnuty() != pojistkaVlozena) {
+            throw new IOException("Stav proudu nesouhlasi s pojistkou.");
+        }
     }
 
     private String povinne(HashMap<String, String> hodnoty, String klic) throws IOException {
