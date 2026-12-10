@@ -1,6 +1,6 @@
 PRISTAV;Přístav;Maják nesvítí. Musíš obnovit jeho světlo.;DOMEK;-;DILNA;SKLAD
-SKLAD;Sklad;Na polici leží deník strážce.;-;-;PRISTAV;-
+SKLAD;Sklad;Ve skladu stojí staré police a bedny.;-;-;PRISTAV;-
 DOMEK;Domek strážce;V domku sedí strážce, který něco hledá.;-;PRISTAV;-;-
-DILNA;Dílna;Na stole leží pojistka. Dveře na východě jsou zamčené.;-;-;STROJOVNA;PRISTAV
-STROJOVNA;Strojovna;Je tady rozvaděč bez pojistky. Proud nefunguje.;VEZ;-;-;DILNA
-VEZ;Věž majáku;U světla je vypnutý ovladač.;-;STROJOVNA;-;-
+DILNA;Dílna;V dílně jsou ponky a nářadí. Východ vede ke dveřím strojovny.;-;-;STROJOVNA;PRISTAV
+STROJOVNA;Strojovna;Ve strojovně stojí velký rozvaděč.;VEZ;-;-;DILNA
+VEZ;Věž majáku;U světla je ovládací panel.;-;STROJOVNA;-;-
