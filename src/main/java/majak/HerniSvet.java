@@ -76,7 +76,8 @@ public class HerniSvet {
     if (text.equals("vezmi")) return "Napis napr. vezmi denik.";
     if (text.startsWith("poloz ")) return poloz(text.substring(6));
     if (text.equals("poloz")) return "Napis napr. poloz denik.";
-    if (text.startsWith("pouzij ")) return "Napis napr. pouzij klic dvere.";
+    if (text.startsWith("pouzij ")) return pouzij(text.substring(7));
+    if (text.equals("pouzij")) return "Napis napr. pouzij klic dvere.";
     return "Neznamy prikaz. Zadej 'napoveda'.";
     }
 
