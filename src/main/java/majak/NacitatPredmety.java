@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Scanner;
 
-
 public class NacitatPredmety {
     public ArrayList<Predmet> nacti(String nazevSouboru) throws Exception {
         ArrayList<Predmet> predmety = new ArrayList<>();
@@ -21,11 +20,10 @@ public class NacitatPredmety {
                 if (radek.isEmpty() || radek.startsWith("#")) continue;
                 String[] casti = radek.split(";", -1);
                 if (casti.length != 7) throw new Exception("Chybny predmet na radku " + cisloRadku);
-                String id = casti[0].trim().toLowerCase();
+                String id = casti[0].trim().toLowerCase(java.util.Locale.ROOT);
                 if (id.isEmpty() || !pouziteId.add(id)) {
                     throw new Exception("Duplicitni nebo prazdne ID na radku " + cisloRadku);
                 }
-
                 try {
                     if (casti[4].trim().equals("NEBEZPECNY")) {
                         if (casti[5].trim().isEmpty() || casti[6].trim().isEmpty()) {
@@ -42,6 +40,9 @@ public class NacitatPredmety {
                     throw new Exception("Neplatny predmet na radku " + cisloRadku, e);
                 }
             }
+        }
+        if (predmety.isEmpty()) {
+            throw new Exception("Soubor neobsahuje zadne predmety.");
         }
         return predmety;
     }
