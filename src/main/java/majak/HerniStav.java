@@ -18,7 +18,7 @@ public class HerniStav {
         this.predmety = predmety;
     }
 
-    public static HerniStav novaHra() throws IOException {
+    public static HerniStav novaHra() throws Exception {
         return new HerniStav(new NacitatPredmety().nacti("predmety.txt"));
     }
 

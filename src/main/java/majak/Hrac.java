@@ -20,7 +20,7 @@ public class Hrac {
         return new ArrayList<>(inventar);
     }
 
-    // Stream API: zjisteni, jestli ma hrac predmet s danym nazvem.
+
     public boolean maPredmet(String id) {
         return inventar.stream().anyMatch(p -> p.getId().equalsIgnoreCase(id));
     }
