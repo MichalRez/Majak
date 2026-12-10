@@ -1,77 +1,88 @@
 package majak;
 
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Scanner;
 
 public class HerniSvet {
-    private ArrayList<Lokalita> lokality;
-    private Lokalita aktualniLokalita;
-    private Scanner vstup;
+    private final ArrayList<Lokalita> lokality;
+    private HerniStav stav;
+    private final Scanner vstup;
 
-    public HerniSvet() throws FileNotFoundException {
-        NacitatLokality nacitac = new NacitatLokality();
-        lokality = nacitac.nacti("lokality.txt");
-        aktualniLokalita = najdiLokalitu(TypLokality.PRISTAV);
+    public HerniSvet() throws IOException {
+        lokality = new NacitatLokality().nacti("lokality.txt");
+        stav = HerniStav.novaHra();
         vstup = new Scanner(System.in);
     }
 
+    public HerniStav getStav() {return stav;}
+
     public void spust() {
         System.out.println("Vitej ve hre Majak!");
-        System.out.println("Prikazy: jdi sever/jih/vychod/zapad, prohledni, konec");
-        aktualniLokalita.vypisInformace();
+        System.out.println("Napis 'napoveda' pro vypis prikazu.");
+        System.out.println(prohledni());
 
-        boolean hrajeSe = true;
-        while (hrajeSe) {
+        while (true) {
             System.out.print("\n> ");
-            String prikaz = vstup.nextLine().trim().toLowerCase();
 
-            if (prikaz.equals("konec")) {
-                System.out.println("Konec hry.");
-                hrajeSe = false;
-            } else if (prikaz.equals("prohledni")) {
-                aktualniLokalita.vypisInformace();
-            } else if (prikaz.startsWith("jdi ")) {
-                String smer = prikaz.substring(4).trim();
-                jdi(smer);
-            } else if (prikaz.equals("jdi")) {
-                System.out.println("Napis napr. jdi sever.");
-            } else {
-                System.out.println("Neznamy prikaz.");
+            // pro bezpecne ukonceni
+            if (!vstup.hasNextLine()) break;
+
+            String prikaz = vstup.nextLine();
+            String vysledek = provedPrikaz(prikaz);
+            if (!vysledek.isEmpty()) System.out.println(vysledek);
+            if (prikaz.trim().equalsIgnoreCase("konec") || stav.isSvetloZapnute()) break;
+        }
+    }
+
+
+        public String provedPrikaz(String prikaz)
+        {
+        if (prikaz == null || prikaz.trim().isEmpty()) return "";
+
+        // oprava pripadnych typos
+        String text = prikaz.trim().toLowerCase().replaceAll("\\s+", " ");
+
+        if (text.equals("konec")) return "konec hry.";
+        if (text.equals("prohledni")) return prohledni();
+        if (text.startsWith("jdi ")) return jdi(text.substring(4));
+        if (text.equals("jdi")) return "Napis napr. 'jdi sever'.";
+        return "Neznamy prikaz. Zadej 'napoveda'.";
+        }
+
+        public String jdi(String smer) {
+            Lokalita aktualni = najdiLokalitu(stav.getHrac().getPozice());
+            TypLokality kam = aktualni.getVychod(smer);
+            if (kam == null) return "Timto smerem cesta nevede.";
+
+            TypLokality odkud = aktualni.getTyp();
+            // Kontrola validity dveri strojovny
+            if (((odkud == TypLokality.DILNA && kam == TypLokality.STROJOVNA)
+                    || (odkud == TypLokality.STROJOVNA && kam == TypLokality.DILNA))
+                    && !stav.isDvereOdemcene()) {
+                return "Dvere do strojovny jsou zamcene.";
             }
-        }
-    }
 
-    private void jdi(String smer) {
-        TypLokality kam = aktualniLokalita.getVychod(smer);
-
-        if (kam == null) {
-            System.out.println("Timto smerem cesta nevede.");
-            return;
-        }
-
-        // Zatim nemame klic ani pojistku, proto jsou tyto cesty zavrene.
-        if (aktualniLokalita.getTyp() == TypLokality.DILNA
-                && kam == TypLokality.STROJOVNA) {
-            System.out.println("Dvere do strojovny jsou zamcene.");
-            return;
-        }
-        if (aktualniLokalita.getTyp() == TypLokality.STROJOVNA
-                && kam == TypLokality.VEZ) {
-            System.out.println("Do veze zatim nemuzes. Nefunguje proud.");
-            return;
-        }
-
-        aktualniLokalita = najdiLokalitu(kam);
-        aktualniLokalita.vypisInformace();
-    }
-
-    private Lokalita najdiLokalitu(TypLokality typ) {
-        for (Lokalita lokalita : lokality) {
-            if (lokalita.getTyp() == typ) {
-                return lokalita;
+            // kontrola proudu
+            if (((odkud == TypLokality.STROJOVNA && kam == TypLokality.VEZ)
+                    || (odkud == TypLokality.VEZ && kam == TypLokality.STROJOVNA))
+                    && !stav.isProudZapnuty()) {
+                return "Do veze zatim nemuzes, nefunguje proud.";
             }
+            stav.getHrac().setPozice(kam);
+            return prohledni();
         }
-        return null;
+
+        public String prohledni() {
+            Lokalita lokalita = najdiLokalitu(stav.getHrac().getPozice());
+            return "/n=== " + lokalita.getNazev() + " ===/n" + lokalita.getPopis() + "/n" + lokalita.vypisVychody();
+        }
+
+        private Lokalita najdiLokalitu(TypLokality typ) {
+            for (Lokalita lokalita : lokality) {
+                if (lokalita.getTyp() == typ) return lokalita;
+            }
+            throw new IllegalStateException("Chybi lokalita: " + typ);
+        }
     }
-}
