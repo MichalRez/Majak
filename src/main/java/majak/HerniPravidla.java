@@ -12,16 +12,16 @@ public class HerniPravidla {
 
         if (zadani.equals("klic dvere")) {
             if (stav.getHrac().getPozice() != TypLokality.DILNA) return "Dvere zde nejsou.";
-            if (!stav.getHrac().maPredmet("klic")) return "Tento predmet nemas.";
             if (stav.isDvereOdemcene()) return "Dvere uz jsou odemcene.";
+            if (!stav.getHrac().maPredmet("klic")) return "Tento predmet nemas.";
             stav.setDvereOdemcene(true);
             return "Odemkl jsi dvere do strojovny.";
         }
 
         if (zadani.equals("pojistka rozvadec")) {
             if (stav.getHrac().getPozice() != TypLokality.STROJOVNA) return "Rozvadec zde neni.";
-            if (!stav.getHrac().maPredmet("pojistka")) return "Tento predmet nemas.";
             if (stav.isProudZapnuty()) return "Proud uz funguje.";
+            if (!stav.getHrac().maPredmet("pojistka")) return "Tento predmet nemas.";
             stav.getHrac().odeber("pojistka");
             stav.setProudZapnuty(true);
             return "Pojistka vlozena. Napajeni obnoveno. Cesta do veze je volna.";
