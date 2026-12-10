@@ -1,1 +1,7 @@
-# PREDMETY: ID;NAZEV;POPIS;UMISTENI;TYP;AKTIVACE;ZPRAVA
+# ID;NAZEV;POPIS;UMISTENI;TYP;AKTIVACE;ZPRAVA
+ denik;Denik strazce;Ztraceny denik spravce majaku.;SKLAD;BEZNY;;
+ klic;Mosazny klic;Odemkne dvere dilny.;NEZISKANY;BEZNY;;
+ pojistka;Pojistka;Patri do rozvadece.;DILNA;BEZNY;;
+ lahev rumu;Lahev rumu;Stara lahev na polici.;DOMEK;NEBEZPECNY;pouzij;Po rumu uklouznes na pesine a zlomis si vaz.
+ revolver;Revolver;Zrezively revolver na ponku.;DILNA;NEBEZPECNY;vezmi;Pri prohlizeni revolveru dojde k nahodnemu vystrelu. Zasahne te.
+ svetlice;Svetlice;Signalni svetlice na vrcholu veze.;VEZ;NEBEZPECNY;pouzij;Svetlice vzplane a zapali ti odev. Lod vsak spatruje signal a bezpecne propluje.

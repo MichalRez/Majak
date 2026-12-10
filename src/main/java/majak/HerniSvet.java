@@ -45,7 +45,7 @@ public class HerniSvet {
             String vysledek = provedPrikaz(prikaz);
             if (!vysledek.isEmpty()) System.out.println(vysledek);
             if (konec || stav.isSvetloZapnute() || vyhraPred) break;
-            if (vMenu && (normalni.equals("nova") || normalni.equals("nacti")) && (normalni.equals("nova") || vysledek.startsWith("Hra nactena"))) {
+            if (vMenu && (normalni.equals("nova") || vysledek.startsWith("Hra nactena"))) {
                 vMenu = false;
             }
         }
