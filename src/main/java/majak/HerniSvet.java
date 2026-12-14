@@ -16,6 +16,12 @@ public class HerniSvet {
     private static final Set<String> BEZ_ARGUMENTU = Set.of("nova", "uloz", "prohledni", "inventar",
             "ukoly", "prikazy", "napoveda", "konec");
     private static final String ODDELOVAC = "\n---------------\n";
+    // Uvodni text se ukaze jen jednou, na zacatku nove hry (ne pri kazdem navratu do pristavu).
+    private static final String UVOD = "Jsi strážcův pomocník na malém ostrově, jehož loď právě dorazila ke břehu "
+            + "v přístavu, bouře už začíná ustávat. Všimneš si ale, že maják nesvítí. Musíš ihned obnovit "
+            + "jeho světlo ve věži, než se stane neštěstí.";
+    // Nejvetsi delka radku pri vypisu do terminalu, delsi text se zalomi.
+    private static final int SIRKA_RADKU = 80;
 
     private final HashMap<TypLokality, Lokalita> lokality;
     private final HerniPravidla pravidla = new HerniPravidla();
@@ -71,12 +77,40 @@ public class HerniSvet {
             }
             boolean konec = normalni.equals("konec");
             String vysledek = provedPrikaz(prikaz);
-            if (!vysledek.isEmpty()) System.out.println(vysledek);
+            if (!vysledek.isEmpty()) System.out.println(zalomText(vysledek, SIRKA_RADKU));
             if (konec || stav.jeKonecHry()) break;
             if (vMenu && (normalni.equals("nova") || vysledek.startsWith("Hra načtena"))) {
                 vMenu = false;
             }
         }
+    }
+
+    // Rozdeli dlouhe radky mezi slovy tak, aby zadny nebyl delsi nez sirka (pokud tam neni extremne dlouhe slovo).
+    // Kratke radky (napr. "   * jdi sklad") nechava beze zmeny.
+    public static String zalomText(String text, int sirka) {
+        StringBuilder vysledek = new StringBuilder();
+        String[] radky = text.split("\n", -1);
+        for (int i = 0; i < radky.length; i++) {
+            if (i > 0) vysledek.append("\n");
+            String radek = radky[i];
+            if (radek.length() <= sirka) {
+                vysledek.append(radek);
+                continue;
+            }
+            int delkaRadku = 0;
+            for (String slovo : radek.trim().split(" +")) {
+                if (delkaRadku > 0 && delkaRadku + 1 + slovo.length() > sirka) {
+                    vysledek.append("\n");
+                    delkaRadku = 0;
+                } else if (delkaRadku > 0) {
+                    vysledek.append(" ");
+                    delkaRadku++;
+                }
+                vysledek.append(slovo);
+                delkaRadku += slovo.length();
+            }
+        }
+        return vysledek.toString();
     }
 
     // Provede prikaz a pokud se tim zmenil stav hry, ulozi ho do autosave.
@@ -249,7 +283,7 @@ public class HerniSvet {
     private String novaHra() {
         try {
             nastavStav(HerniStav.novaHra());
-            return "Nová hra.\n" + prohledni();
+            return "Nová hra.\n\n" + UVOD + "\n" + prohledni();
         } catch (IOException e) {
             return "Nová hra se nepodařila: " + e.getMessage();
         }

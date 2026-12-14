@@ -2,6 +2,7 @@ package majak;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Scanner;
@@ -13,7 +14,7 @@ public class NacitatPredmety {
         InputStream soubor = getClass().getClassLoader().getResourceAsStream(nazevSouboru);
         if (soubor == null) throw new IOException("Chybí soubor: " + nazevSouboru);
 
-        try (Scanner ctecka = new Scanner(soubor, "UTF-8")) {
+        try (Scanner ctecka = new Scanner(soubor, StandardCharsets.UTF_8)) {
             int cisloRadku = 0;
             while (ctecka.hasNextLine()) {
                 cisloRadku++;

@@ -7,7 +7,7 @@
 denik;Deník strážce;Ztracený deník správce majáku.;SKLAD;BEZNY;;;;;
 klic;Mosazný klíč;Odemkne dveře v dílně.;NEZISKANY;BEZNY;;;;;
 pojistka;Pojistka;Patří do rozvaděče.;DILNA;BEZNY;;;;;
-lahev rumu;Lahev rumu;Stará lahev na polici.;DOMEK;NEBEZPECNY;pouzij;;;Napil ses rumu, na pěšině jsi uklouzl a zlomil sis vaz.;
+lahev;Lahev rumu;Stará lahev na polici.;DOMEK;NEBEZPECNY;pouzij;;;Napil ses rumu, na pěšině jsi uklouzl a zlomil sis vaz.;
 revolver;Revolver;Zrezivělý revolver na ponku.;DILNA;NEBEZPECNY;vezmi;;;Při prohlížení revolveru ti vystřelí přímo do obličeje.;
 svetlice;Světlice;Signální světlice.;VEZ;NEBEZPECNY;pouzij;;VEZ;Při odtržení víčka vyšlehne plamen a tvoje oblečení se vznítí. Loď však signál spatří a je úspěšně navedena.;Světlici má smysl zapálit jen nahoře ve věži.
 varic;Plynový vařič;Vařič s otlučenou plynovou lahví.;DOMEK;NEBEZPECNY;vezmi;;;Vařič má poškozenou plynovou lahev. Jakmile ho zvedneš, vybuchne.;
@@ -15,7 +15,7 @@ musle;Mušle;Krásná kornoutovitá mušle.;PRISTAV;NEBEZPECNY;vezmi;;;Uvnitř m
 zapalovac;Zapalovač;Obyčejný benzínový zapalovač.;DILNA;NEBEZPECNY;pouzij;;SKLAD;Ve skladu stojí sudy s petrolejem. Výbuch tě zabije.;Zapalovač cvakne a vyskočí plamen. Nic se nestane.
 baterie;Autobaterie;Těžká autobaterie s kabely.;DILNA;NEBEZPECNY;pouzij;rozvadec;STROJOVNA;Myslel sis, že baterie rozvaděči dodá proud. Zkrat tě zabije elektrickým šokem.;Rozvaděč zde není.
 radio;Staré rádio;Staré rádio s potrhanou kabeláží.;DILNA;NEBEZPECNY;pouzij;;PROUD;Rádio má vadnou kabeláž a podlaha je mokrá. Proud tě zabije.;Bez proudu je rádio jen mrtvý šrot.
-prasek;Prášek na krysy;Bílý sáček bez popisku, vypadá jako sůl nebo cukr.;SKLAD;NEBEZPECNY;pouzij;;;Ochutnal jsi bílý prášek. Byl to jed na krysy.;
+sacek;Bílý sáček;Bílý sáček bez popisku, vypadá jako sůl nebo cukr.;SKLAD;NEBEZPECNY;pouzij;;;Ochutnal jsi bílý prášek. Byl to jed na krysy.;
 konzerva;Konzerva;Otlučená konzerva s vypálenou expirací.;DOMEK;NEBEZPECNY;pouzij;;;Snědl jsi konzervu, která prošla bouří, a otrávil ses.;
 kotva;Kotva s řetězem;Těžká kotva s dlouhým řetězem.;PRISTAV;NEBEZPECNY;vezmi;;;Řetěz se ti omotal kolem nohy a kotva tě stáhla do moře.;
 dalekohled;Dalekohled;Mosazný dalekohled.;VEZ;NEBEZPECNY;pouzij;;VEZ;Zadíval ses na loď, při couvání jsi zakopl o zábradlí a spadl z věže.;Rozhlížíš se dalekohledem, ale odsud nic zajímavého nevidíš.

@@ -1,8 +1,5 @@
 package majak;
 
-import majak.HerniPravidla;
-import majak.HerniStav;
-import majak.TypLokality;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import static org.junit.jupiter.api.Assertions.*;

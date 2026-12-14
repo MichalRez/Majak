@@ -25,6 +25,24 @@ public class HerniSvetTest {
     }
 
     @Test
+    void ctyriHlavniLokalityJsouPropojeneMeziSebou() {
+        hra.provedPrikaz("jdi sklad");
+        hra.provedPrikaz("jdi domek");
+        assertEquals(TypLokality.DOMEK, hra.getStav().getHrac().getPozice());
+        hra.provedPrikaz("jdi dilna");
+        assertEquals(TypLokality.DILNA, hra.getStav().getHrac().getPozice());
+        hra.provedPrikaz("jdi sklad");
+        assertEquals(TypLokality.SKLAD, hra.getStav().getHrac().getPozice());
+    }
+
+    @Test
+    void uvodSeUkazeJenPriNoveHre() {
+        assertTrue(hra.provedPrikaz("nova").contains("Jsi strážcův pomocník"));
+        hra.provedPrikaz("jdi sklad");
+        assertFalse(hra.provedPrikaz("jdi pristav").contains("Jsi strážcův pomocník"));
+    }
+
+    @Test
     void nelzeJitDoNesousedniLokality() {
         assertEquals("Odsud se tam přímo nedostaneš.", hra.provedPrikaz("jdi strojovna"));
         assertEquals("Takové místo neznám.", hra.provedPrikaz("jdi mesic"));
@@ -113,5 +131,20 @@ public class HerniSvetTest {
         hra.getStav().setProudZapnuty(true);
         assertFalse(hra.prohledni().contains("chybí jedna pojistka"));
         assertTrue(hra.prohledni().contains("generátor tiše hučí"));
+    }
+
+    @Test
+    void dlouhyTextSeZalomiMeziSlovy() {
+        assertEquals("jedna dva\ntri ctyri", HerniSvet.zalomText("jedna dva tri ctyri", 10));
+        // kratke radky i odsazeni zustanou beze zmeny
+        assertEquals("   * jdi sklad\nVychody: pristav", HerniSvet.zalomText("   * jdi sklad\nVychody: pristav", 20));
+    }
+
+    @Test
+    void zadnyRadekPopisuNeniDelsiNez80Znaku() {
+        hra.provedPrikaz("jdi domek");
+        for (String radek : HerniSvet.zalomText(hra.prohledni(), 80).split("\n")) {
+            assertTrue(radek.length() <= 80, "prilis dlouhy radek: " + radek);
+        }
     }
 }
