@@ -21,7 +21,7 @@ public class AutosaveTest {
 
     @Test
     void tahZmeniciStavSeUlozi() throws IOException {
-        hra.provedPrikaz("jdi zapad");
+        hra.provedPrikaz("jdi sklad");
         assertTrue(Files.exists(autosave));
         assertEquals(TypLokality.SKLAD, new UkladaniHry().nacti(autosave).getHrac().getPozice());
     }
@@ -35,23 +35,23 @@ public class AutosaveTest {
 
     @Test
     void nactiAutosaveObnoviHru() {
-        hra.provedPrikaz("jdi zapad");
+        hra.provedPrikaz("jdi sklad");
         hra.provedPrikaz("vezmi denik");
         hra.provedPrikaz("nova");
         assertEquals(TypLokality.PRISTAV, hra.getStav().getHrac().getPozice());
 
         String vysledek = hra.provedPrikaz("nacti autosave");
-        assertTrue(vysledek.startsWith("Hra nactena z autosave."));
+        assertTrue(vysledek.startsWith("Hra načtena z autosave."));
         assertEquals(TypLokality.SKLAD, hra.getStav().getHrac().getPozice());
         assertTrue(hra.getStav().getHrac().maPredmet("denik"));
     }
 
     @Test
     void smrtNeprepiseAutosave() throws IOException {
-        hra.provedPrikaz("jdi sever");
+        hra.provedPrikaz("jdi domek");
         hra.provedPrikaz("vezmi lahev rumu");
         String vysledek = hra.provedPrikaz("pouzij lahev rumu");
-        assertTrue(vysledek.contains("Zemrel jsi"));
+        assertTrue(vysledek.contains("Zemřel jsi"));
 
         // v autosave zustal stav tesne pred smrti
         HerniStav ulozeny = new UkladaniHry().nacti(autosave);
@@ -61,6 +61,6 @@ public class AutosaveTest {
 
     @Test
     void chybejiciAutosaveVratiChybu() {
-        assertTrue(hra.provedPrikaz("nacti autosave").startsWith("Hru nelze nacist"));
+        assertTrue(hra.provedPrikaz("nacti autosave").startsWith("Hru nelze načíst"));
     }
 }

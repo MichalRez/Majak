@@ -8,9 +8,16 @@ public class Ukol {
     public String getNazev() { return nazev; }
     public String getStav() { return stav; }
 
+    // Stav pro hrace: "AKTIVNI" -> "aktivní"
+    public String getPopisStavu() {
+        if (stav.equals("AKTIVNI")) return "aktivní";
+        if (stav.equals("SPLNENY")) return "splněný";
+        return "neznámý";
+    }
+
     public void setStav(String stav) {
         if (!stav.equals("NEZNAMY") && !stav.equals("AKTIVNI") && !stav.equals("SPLNENY")) {
-            throw new IllegalArgumentException("Neznamy stav ukolu: " + stav);
+            throw new IllegalArgumentException("Neznámý stav úkolu: " + stav);
         }
         this.stav = stav;
     }

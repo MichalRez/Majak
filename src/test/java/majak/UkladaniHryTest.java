@@ -102,30 +102,37 @@ public class UkladaniHryTest {
     }
 
     @Test
-    void odmitneMrtvehoHrace() throws IOException {
-        nactiSChybou(ulozAPrepis(HerniStav.novaHra(), "mrtvy=false", "mrtvy=true"), "skoncenou hru");
+    void odmitneNeznamouPolozku() throws IOException {
+        // napr. save ze stare verze hry, ktera ukladala i "svetlo"
+        nactiSChybou(ulozAPrepis(HerniStav.novaHra(), "proud=false", "proud=false\nsvetlo=false"),
+                "neočekávaný počet");
     }
 
     @Test
-    void odmitneRozsvicenyMajak() throws IOException {
-        nactiSChybou(ulozAPrepis(pokrocilaHra(), "svetlo=false", "svetlo=true"), "skoncenou hru");
+    void ulozenaHraObsahujeJenMenitelneStavy() throws IOException {
+        Path soubor = slozka.resolve("save.txt");
+        new UkladaniHry().uloz(pokrocilaHra(), soubor);
+        String obsah = Files.readString(soubor, StandardCharsets.UTF_8);
+        assertFalse(obsah.contains("svetlo="));
+        assertFalse(obsah.contains("mrtvy="));
+        assertFalse(obsah.contains("alternativniKonec="));
     }
 
     @Test
     void odmitneKlicBezSplnenehoUkolu() throws IOException {
         nactiSChybou(ulozAPrepis(HerniStav.novaHra(), "predmet.klic=NEZISKANY", "predmet.klic=INVENTAR"),
-                "Stav ukolu");
+                "Stav úkolu");
     }
 
     @Test
     void odmitnePredanyDenikBezSplnenehoUkolu() throws IOException {
         nactiSChybou(ulozAPrepis(HerniStav.novaHra(), "predmet.denik=SKLAD", "predmet.denik=SPOTREBOVANO"),
-                "Stav ukolu");
+                "Stav úkolu");
     }
 
     @Test
     void odmitneOdemceneDvereBezKlice() throws IOException {
-        nactiSChybou(ulozAPrepis(HerniStav.novaHra(), "dvere=false", "dvere=true"), "bez klice");
+        nactiSChybou(ulozAPrepis(HerniStav.novaHra(), "dvere=false", "dvere=true"), "bez klíče");
     }
 
     @Test
@@ -143,6 +150,6 @@ public class UkladaniHryTest {
     @Test
     void odmitneSpotrebovanyBeznyPredmet() throws IOException {
         nactiSChybou(ulozAPrepis(HerniStav.novaHra(), "predmet.revolver=DILNA", "predmet.revolver=SPOTREBOVANO"),
-                "nemohl byt spotrebovan");
+                "nemohl být spotřebován");
     }
 }

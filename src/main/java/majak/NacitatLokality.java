@@ -3,17 +3,18 @@ package majak;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Scanner;
 
 public class NacitatLokality {
 
-    public ArrayList<Lokalita> nacti(String nazevSouboru) throws IOException {
-        ArrayList<Lokalita> lokality = new ArrayList<>();
-        HashSet<TypLokality> pouziteTypy = new HashSet<>();
+    public HashMap<TypLokality, Lokalita> nacti(String nazevSouboru) throws IOException {
+        HashMap<TypLokality, Lokalita> lokality = new HashMap<>();
+        HashSet<String> pouzitePrikazy = new HashSet<>();
         InputStream soubor = getClass().getClassLoader().getResourceAsStream(nazevSouboru);
         if (soubor == null) {
-            throw new IOException("Chybi soubor s lokalitami: " + nazevSouboru);
+            throw new IOException("Chybí soubor s lokalitami: " + nazevSouboru);
         }
 
         try (Scanner ctecka = new Scanner(soubor, "UTF-8")) {
@@ -24,31 +25,53 @@ public class NacitatLokality {
                 if (radek.isEmpty() || radek.startsWith("#")) continue;
                 String[] casti = radek.split(";", -1);
                 if (casti.length != 7) {
-                    throw new IOException("Chybny radek v lokalitach: " + cisloRadku);
+                    throw new IOException("Chybný řádek v lokalitách: " + cisloRadku);
                 }
+                for (int i = 0; i < casti.length; i++) casti[i] = casti[i].trim();
                 try {
-                    TypLokality typ = TypLokality.valueOf(casti[0].trim());
-                    if (!pouziteTypy.add(typ)) {
-                        throw new IOException("Duplicitni lokalita: " + typ);
+                    TypLokality typ = TypLokality.valueOf(casti[0]);
+                    String prikaz = casti[1];
+                    if (lokality.containsKey(typ)) {
+                        throw new IOException("Duplicitní lokalita: " + typ);
                     }
-                    Lokalita lokalita = new Lokalita(typ, casti[1].trim(), casti[2].trim(),
-                            prevedTyp(casti[3]), prevedTyp(casti[4]),
-                            prevedTyp(casti[5]), prevedTyp(casti[6]));
-                    lokality.add(lokalita);
+                    if (prikaz.isEmpty() || !pouzitePrikazy.add(prikaz)) {
+                        throw new IOException("Prázdný nebo duplicitní příkaz na řádku " + cisloRadku);
+                    }
+                    ArrayList<TypLokality> sousedi = new ArrayList<>();
+                    for (String soused : rozdel(casti[4])) {
+                        sousedi.add(TypLokality.valueOf(soused));
+                    }
+                    lokality.put(typ, new Lokalita(typ, prikaz, casti[2], casti[3], casti[6],
+                            sousedi, rozdel(casti[5])));
                 } catch (IllegalArgumentException e) {
-                    throw new IOException("Neplatny typ lokality na radku " + cisloRadku, e);
+                    throw new IOException("Neplatný typ lokality na řádku " + cisloRadku, e);
                 }
             }
         }
         if (lokality.size() != TypLokality.values().length) {
-            throw new IOException("Soubor musi obsahovat vsech sest lokalit.");
+            throw new IOException("Soubor musí obsahovat všech šest lokalit.");
         }
+        zkontrolujCesty(lokality);
         return lokality;
     }
 
-    private TypLokality prevedTyp(String text) {
-        text = text.trim();
-        if (text.equals("-")) return null;
-        return TypLokality.valueOf(text);
+    // Vsechny cesty jsou obousmerne: kdyz vede cesta z A do B, musi vest i z B do A.
+    private void zkontrolujCesty(HashMap<TypLokality, Lokalita> lokality) throws IOException {
+        for (Lokalita lokalita : lokality.values()) {
+            for (TypLokality soused : lokalita.getSousedi()) {
+                if (!lokality.get(soused).sousediS(lokalita.getTyp())) {
+                    throw new IOException("Cesta " + lokalita.getTyp() + " - " + soused + " není obousměrná.");
+                }
+            }
+        }
+    }
+
+    // "DOMEK,SKLAD" -> [DOMEK, SKLAD]; prazdny text -> prazdny seznam
+    private ArrayList<String> rozdel(String text) {
+        ArrayList<String> vysledek = new ArrayList<>();
+        for (String cast : text.split(",")) {
+            if (!cast.trim().isEmpty()) vysledek.add(cast.trim());
+        }
+        return vysledek;
     }
 }

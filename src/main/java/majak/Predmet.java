@@ -28,7 +28,7 @@ public class Predmet {
 
     public void setUmisteni(String umisteni) {
         if (umisteni == null || umisteni.isBlank()) {
-            throw new IllegalArgumentException("Predmet musi mit umisteni.");
+            throw new IllegalArgumentException("Předmět musí mít umístění.");
         }
         if (!umisteni.equals("INVENTAR") && !umisteni.equals("SPOTREBOVANO")
                 && !umisteni.equals("NEZISKANY")) {
@@ -39,9 +39,5 @@ public class Predmet {
 
     public boolean jeVMistnosti(TypLokality mistnost) {
         return umisteni.equals(mistnost.name());
-    }
-
-    public boolean jeVInventari() {
-        return umisteni.equals("INVENTAR");
     }
 }

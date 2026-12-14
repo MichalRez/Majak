@@ -11,7 +11,7 @@ public class NacitatPredmety {
         ArrayList<Predmet> predmety = new ArrayList<>();
         HashSet<String> pouziteId = new HashSet<>();
         InputStream soubor = getClass().getClassLoader().getResourceAsStream(nazevSouboru);
-        if (soubor == null) throw new IOException("Chybi soubor: " + nazevSouboru);
+        if (soubor == null) throw new IOException("Chybí soubor: " + nazevSouboru);
 
         try (Scanner ctecka = new Scanner(soubor, "UTF-8")) {
             int cisloRadku = 0;
@@ -20,30 +20,31 @@ public class NacitatPredmety {
                 String radek = ctecka.nextLine().trim();
                 if (radek.isEmpty() || radek.startsWith("#")) continue;
                 String[] casti = radek.split(";", -1);
-                if (casti.length != 7) throw new IOException("Chybny predmet na radku " + cisloRadku);
+                if (casti.length != 10) throw new IOException("Chybný předmět na řádku " + cisloRadku);
+                for (int i = 0; i < casti.length; i++) casti[i] = casti[i].trim();
                 String id = casti[0].trim().toLowerCase(java.util.Locale.ROOT);
                 if (id.isEmpty() || !pouziteId.add(id)) {
-                    throw new IOException("Duplicitni nebo prazdne ID na radku " + cisloRadku);
+                    throw new IOException("Duplicitní nebo prázdné ID na řádku " + cisloRadku);
                 }
                 try {
-                    if (casti[4].trim().equals("NEBEZPECNY")) {
-                        if (casti[5].trim().isEmpty() || casti[6].trim().isEmpty()) {
-                            throw new IllegalArgumentException("Chybi pravidla nastrahy.");
+                    if (casti[4].equals("NEBEZPECNY")) {
+                        if (casti[5].isEmpty() || casti[8].isEmpty()) {
+                            throw new IllegalArgumentException("Chybí pravidla nástrahy.");
                         }
-                        predmety.add(new NebezpecnyPredmet(id, casti[1].trim(), casti[2].trim(),
-                                casti[3].trim(), casti[5].trim(), casti[6].trim()));
-                    } else if (casti[4].trim().equals("BEZNY")) {
-                        predmety.add(new Predmet(id, casti[1].trim(), casti[2].trim(), casti[3].trim()));
+                        predmety.add(new NebezpecnyPredmet(id, casti[1], casti[2], casti[3],
+                                casti[5], casti[6], casti[7], casti[8], casti[9]));
+                    } else if (casti[4].equals("BEZNY")) {
+                        predmety.add(new Predmet(id, casti[1], casti[2], casti[3]));
                     } else {
-                        throw new IllegalArgumentException("Neznamy typ predmetu.");
+                        throw new IllegalArgumentException("Neznámý typ předmětu.");
                     }
                 } catch (IllegalArgumentException e) {
-                    throw new IOException("Neplatny predmet na radku " + cisloRadku, e);
+                    throw new IOException("Neplatný předmět na řádku " + cisloRadku, e);
                 }
             }
         }
         if (predmety.isEmpty()) {
-            throw new IOException("Soubor neobsahuje zadne predmety.");
+            throw new IOException("Soubor neobsahuje žádné předměty.");
         }
         return predmety;
     }

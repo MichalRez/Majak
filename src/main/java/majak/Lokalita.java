@@ -1,52 +1,44 @@
 package majak;
 
+import java.util.ArrayList;
+
 public class Lokalita {
     private final TypLokality typ;
+    private final String prikaz;
     private final String nazev;
     private final String popis;
-    private final TypLokality sever;
-    private final TypLokality jih;
-    private final TypLokality vychod;
-    private final TypLokality zapad;
+    private final String popisSProudem;
+    private final ArrayList<TypLokality> sousedi;
+    private final ArrayList<String> objekty;
 
-    public Lokalita(
-            TypLokality typ, String nazev, String popis,
-            TypLokality sever, TypLokality jih,
-            TypLokality vychod, TypLokality zapad)
-    {
+    public Lokalita(TypLokality typ, String prikaz, String nazev, String popis, String popisSProudem,
+                    ArrayList<TypLokality> sousedi, ArrayList<String> objekty) {
         this.typ = typ;
+        this.prikaz = prikaz;
         this.nazev = nazev;
         this.popis = popis;
-        this.sever = sever;
-        this.jih = jih;
-        this.vychod = vychod;
-        this.zapad = zapad;
+        this.popisSProudem = popisSProudem;
+        this.sousedi = sousedi;
+        this.objekty = objekty;
     }
 
     public TypLokality getTyp() { return typ; }
+    public String getPrikaz() { return prikaz; }
     public String getNazev() { return nazev; }
-    public String getPopis() { return popis; }
 
-    public TypLokality getVychod(String smer) {
-        if (smer.equals("sever")) return sever;
-        if (smer.equals("jih")) return jih;
-        if (smer.equals("vychod")) return vychod;
-        if (smer.equals("zapad")) return zapad;
-        return null;
+    // Nektere lokality (strojovna) vypadaji po obnoveni proudu jinak.
+    public String getPopis(boolean proudZapnuty) {
+        if (proudZapnuty && !popisSProudem.isEmpty()) return popisSProudem;
+        return popis;
+    }
+    public ArrayList<TypLokality> getSousedi() { return new ArrayList<>(sousedi); }
+    public ArrayList<String> getObjekty() { return new ArrayList<>(objekty); }
+
+    public boolean sousediS(TypLokality jina) {
+        return sousedi.contains(jina);
     }
 
-    public String vypisVychody() {
-        String vysledek = "Vychody:";
-        if (sever != null) vysledek += " sever";
-        if (jih != null) vysledek += " jih";
-        if (vychod != null) vysledek += " vychod";
-        if (zapad != null) vysledek += " zapad";
-        return vysledek;
-    }
-
-    public void vypisInformace() {
-        System.out.println("\n=== " + nazev + " ===");
-        System.out.println(popis);
-        System.out.println(vypisVychody());
+    public boolean maObjekt(String objekt) {
+        return objekty.contains(objekt);
     }
 }

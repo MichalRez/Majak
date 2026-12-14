@@ -7,7 +7,7 @@ import java.util.ArrayList;
 public class HerniStav {
     private final Hrac hrac = new Hrac();
     private final ArrayList<Predmet> predmety;
-    private final Ukol ukolStrazce = new Ukol("Vrat denik strazci");
+    private final Ukol ukolStrazce = new Ukol("Vrať deník strážci");
     private boolean dvereOdemcene;
     private boolean proudZapnuty;
     private boolean svetloZapnute;
@@ -26,6 +26,7 @@ public class HerniStav {
     public Ukol getUkolStrazce() { return ukolStrazce; }
     public ArrayList<Predmet> getPredmety() { return new ArrayList<>(predmety); }
 
+    // Predmet se hleda podle ID z predmety.txt, napr. "varic" nebo "lahev rumu".
     public Predmet najdiPredmet(String id) {
         for (Predmet predmet : predmety) {
             if (predmet.getId().equalsIgnoreCase(id)) return predmet;
@@ -43,4 +44,7 @@ public class HerniStav {
     public void setMrtvy(boolean hodnota) { mrtvy = hodnota; }
     public boolean isAlternativniKonec() { return alternativniKonec; }
     public void setAlternativniKonec(boolean hodnota) { alternativniKonec = hodnota; }
+
+    // Hra konci rozsvicenim majaku nebo alternativnim koncem se svetlici.
+    public boolean jeKonecHry() { return svetloZapnute || alternativniKonec; }
 }

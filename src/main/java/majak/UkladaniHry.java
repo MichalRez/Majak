@@ -32,9 +32,6 @@ public class UkladaniHry {
         obsah.append("pozice=").append(stav.getHrac().getPozice()).append("\n");
         obsah.append("dvere=").append(stav.isDvereOdemcene()).append("\n");
         obsah.append("proud=").append(stav.isProudZapnuty()).append("\n");
-        obsah.append("svetlo=").append(stav.isSvetloZapnute()).append("\n");
-        obsah.append("mrtvy=").append(stav.isMrtvy()).append("\n");
-        obsah.append("alternativniKonec=").append(stav.isAlternativniKonec()).append("\n");
         obsah.append("ukol=").append(stav.getUkolStrazce().getStav()).append("\n");
         for (Predmet predmet : stav.getPredmety()) {
             obsah.append("predmet.").append(predmet.getId()).append("=")
@@ -44,16 +41,16 @@ public class UkladaniHry {
     }
 
     public HerniStav nacti(Path soubor) throws IOException {
-        if (!Files.isRegularFile(soubor)) throw new IOException("Ulozena hra neexistuje.");
+        if (!Files.isRegularFile(soubor)) throw new IOException("Uložená hra neexistuje.");
         HashMap<String, String> hodnoty = new HashMap<>();
         for (String radek : Files.readAllLines(soubor, StandardCharsets.UTF_8)) {
             if (radek.isBlank()) continue;
             int rovnitko = radek.indexOf('=');
-            if (rovnitko < 1) throw new IOException("Chybny radek ulozene hry.");
+            if (rovnitko < 1) throw new IOException("Chybný řádek uložené hry.");
             String klic = radek.substring(0, rovnitko);
             String hodnota = radek.substring(rovnitko + 1);
             if (hodnoty.putIfAbsent(klic, hodnota) != null) {
-                throw new IOException("Duplicitni polozka: " + klic);
+                throw new IOException("Duplicitní položka: " + klic);
             }
         }
 
@@ -63,9 +60,6 @@ public class UkladaniHry {
             stav.getHrac().setPozice(TypLokality.valueOf(povinne(hodnoty, "pozice")));
             stav.setDvereOdemcene(precistBoolean(hodnoty, "dvere"));
             stav.setProudZapnuty(precistBoolean(hodnoty, "proud"));
-            stav.setSvetloZapnute(precistBoolean(hodnoty, "svetlo"));
-            stav.setMrtvy(precistBoolean(hodnoty, "mrtvy"));
-            stav.setAlternativniKonec(precistBoolean(hodnoty, "alternativniKonec"));
             stav.getUkolStrazce().setStav(povinne(hodnoty, "ukol"));
             for (Predmet predmet : stav.getPredmety()) {
                 String umisteni = povinne(hodnoty, "predmet." + predmet.getId());
@@ -76,23 +70,20 @@ public class UkladaniHry {
                 }
             }
         } catch (IllegalArgumentException e) {
-            throw new IOException("Neplatna data ulozene hry.", e);
+            throw new IOException("Neplatná data uložené hry.", e);
         }
         // Kontrola, ze soubor neobsahuje cizi polozky ani neplatny stav sveta.
-        if (hodnoty.size() != 7 + stav.getPredmety().size()) {
-            throw new IOException("Ulozena hra ma neocekavany pocet polozek.");
-        }
-        // Po smrti se hra hned restartuje a po rozsviceni majaku konci,
-        // takze takovy stav nemuze v radne ulozene hre nikdy byt.
-        if (stav.isMrtvy() || stav.isAlternativniKonec() || stav.isSvetloZapnute()) {
-            throw new IOException("Ulozena hra obsahuje jiz skoncenou hru.");
+        // pozice, dvere, proud, ukol + jeden radek za kazdy predmet.
+        // Smrt ani konec hry se neukladaji: po smrti hra hned zacina znovu a skoncena hra se neuklada.
+        if (hodnoty.size() != 4 + stav.getPredmety().size()) {
+            throw new IOException("Uložená hra má neočekávaný počet položek.");
         }
         if (stav.getHrac().getPozice() == TypLokality.VEZ && !stav.isProudZapnuty()) {
-            throw new IOException("Nelze byt ve vezi bez proudu.");
+            throw new IOException("Nelze být ve věži bez proudu.");
         }
         if ((stav.getHrac().getPozice() == TypLokality.STROJOVNA
                 || stav.getHrac().getPozice() == TypLokality.VEZ) && !stav.isDvereOdemcene()) {
-            throw new IOException("Nelze byt za zamcenymi dvermi.");
+            throw new IOException("Nelze být za zamčenými dveřmi.");
         }
         zkontrolujPredmety(stav);
         return stav;
@@ -103,10 +94,10 @@ public class UkladaniHry {
         for (Predmet predmet : stav.getPredmety()) {
             String id = predmet.getId();
             if (predmet.getUmisteni().equals("SPOTREBOVANO") && !id.equals("denik") && !id.equals("pojistka")) {
-                throw new IOException("Predmet nemohl byt spotrebovan: " + id);
+                throw new IOException("Předmět nemohl být spotřebován: " + id);
             }
             if (predmet.getUmisteni().equals("NEZISKANY") && !id.equals("klic")) {
-                throw new IOException("Predmet nemuze byt neziskany: " + id);
+                throw new IOException("Předmět nemůže být nezískaný: " + id);
             }
         }
         boolean ukolSplneny = stav.getUkolStrazce().getStav().equals("SPLNENY");
@@ -116,26 +107,26 @@ public class UkladaniHry {
 
         // Denik se preda strazci a ten za nej hned da klic -> vse nastane najednou.
         if (ukolSplneny != denikPredany || ukolSplneny != klicZiskany) {
-            throw new IOException("Stav ukolu nesouhlasi s predmety.");
+            throw new IOException("Stav úkolu nesouhlasí s předměty.");
         }
         if (stav.isDvereOdemcene() && !klicZiskany) {
-            throw new IOException("Dvere nemohou byt odemcene bez klice.");
+            throw new IOException("Dveře nemohou být odemčené bez klíče.");
         }
         if (stav.isProudZapnuty() != pojistkaVlozena) {
-            throw new IOException("Stav proudu nesouhlasi s pojistkou.");
+            throw new IOException("Stav proudu nesouhlasí s pojistkou.");
         }
     }
 
     private String povinne(HashMap<String, String> hodnoty, String klic) throws IOException {
         String hodnota = hodnoty.get(klic);
-        if (hodnota == null || hodnota.isEmpty()) throw new IOException("Chybi polozka: " + klic);
+        if (hodnota == null || hodnota.isEmpty()) throw new IOException("Chybí položka: " + klic);
         return hodnota;
     }
 
     private boolean precistBoolean(HashMap<String, String> hodnoty, String klic) throws IOException {
         String text = povinne(hodnoty, klic);
         if (!text.equals("true") && !text.equals("false")) {
-            throw new IOException("Neplatna pravdivostni hodnota: " + klic);
+            throw new IOException("Neplatná pravdivostní hodnota: " + klic);
         }
         return Boolean.parseBoolean(text);
     }

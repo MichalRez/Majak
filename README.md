@@ -26,19 +26,23 @@ V úvodní nabídce zadejte `nova`, `nacti` nebo `konec`.
 Po spuštění hry lze zadávat například:
 
 ```
-jdi zapad
+jdi sklad
 vezmi denik
-jdi vychod
-jdi sever
+jdi pristav
+jdi domek
 mluv strazce
 pouzij denik strazce
 inventar
 ukoly
 uloz
 nacti
+prikazy
 napoveda
 ```
 
+Pohyb se zadává názvem sousední lokality: `pristav`, `sklad`, `domek`, `dilna`,
+`strojovna`, `majak`. Příkaz `prikazy` vypíše všechny příkazy hry, `napoveda`
+ukáže, co se dá dělat v aktuální lokalitě.
 Příkazy se píší bez diakritiky, nezáleží na velikosti písmen.
 Pro výhru je nutné získat klíč, otevřít dveře, instalovat pojistku a
 ve věži použít `aktivuj svetlo`.
@@ -47,8 +51,10 @@ Po smrti začne hra znovu, uložený soubor ale zůstane zachován.
 
 ## Data a ukládání
 
-- `src/main/resources/lokality.txt` - názvy místností, popisy, spojení
-- `src/main/resources/predmety.txt` - předměty, výchozí pozice a nástrahy
+- `src/main/resources/lokality.txt` - názvy místností, slovo pro příkaz `jdi`, popisy,
+  sousední lokality a pevné objekty (strážce, rozvaděč…)
+- `src/main/resources/predmety.txt` - předměty, výchozí pozice a nástrahy včetně
+  podmínek, kdy hráče zabijí (formát je popsán v hlavičce souboru)
 - `ulozena_hra.txt` - uložení rozehrané hry v pracovním adresáři
 
 Výchozí soubory v `resources` se při hraní nemění.

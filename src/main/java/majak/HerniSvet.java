@@ -1,18 +1,23 @@
 package majak;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Scanner;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class HerniSvet {
     private static final String MENU = "Zadej 'nova', 'nacti', 'nacti autosave' nebo 'konec'.";
     // Prikazy, po kterych se autosave nedela: jen nacitaji/zakladaji hru, nebo ji ukoncuji.
     private static final Set<String> BEZ_AUTOSAVE = Set.of("nova", "nacti", "nacti autosave", "uloz", "konec");
+    // Prikazy, ktere se pisou bez dalsich slov.
+    private static final Set<String> BEZ_ARGUMENTU = Set.of("nova", "uloz", "prohledni", "inventar",
+            "ukoly", "prikazy", "napoveda", "konec");
+    private static final String ODDELOVAC = "\n---------------\n";
 
-    private final ArrayList<Lokalita> lokality;
+    private final HashMap<TypLokality, Lokalita> lokality;
     private final HerniPravidla pravidla = new HerniPravidla();
     private final UkladaniHry ukladani = new UkladaniHry();
     private final Path souborUlozeni;
@@ -37,7 +42,7 @@ public class HerniSvet {
         vstup = new Scanner(System.in);
     }
 
-    public HerniStav getStav() {return stav;}
+    public HerniStav getStav() { return stav; }
 
     // Kazdy novy stav (nova hra, nacteni, restart po smrti) se stava vychozim bodem pro autosave.
     private void nastavStav(HerniStav novy) {
@@ -46,7 +51,7 @@ public class HerniSvet {
     }
 
     public void spust() {
-        System.out.println("Vitej ve hre Majak!");
+        System.out.println("Vítej ve hře Maják!");
         System.out.println(MENU);
         boolean vMenu = true;
 
@@ -65,37 +70,35 @@ public class HerniSvet {
                 continue;
             }
             boolean konec = normalni.equals("konec");
-            boolean vyhraPred = stav.isSvetloZapnute();
             String vysledek = provedPrikaz(prikaz);
             if (!vysledek.isEmpty()) System.out.println(vysledek);
-            if (konec || stav.isSvetloZapnute() || vyhraPred) break;
-            if (vMenu && (normalni.equals("nova") || vysledek.startsWith("Hra nactena"))) {
+            if (konec || stav.jeKonecHry()) break;
+            if (vMenu && (normalni.equals("nova") || vysledek.startsWith("Hra načtena"))) {
                 vMenu = false;
             }
         }
     }
 
     // Provede prikaz a pokud se tim zmenil stav hry, ulozi ho do autosave.
-    public String provedPrikaz(String prikaz)
-    {
-    if (prikaz == null || prikaz.trim().isEmpty()) return "";
+    public String provedPrikaz(String prikaz) {
+        if (prikaz == null || prikaz.trim().isEmpty()) return "";
 
-    // oprava pripadnych typos
-    String text = prikaz.trim().toLowerCase().replaceAll("\\s+", " ");
+        // male pismena a jen jedna mezera mezi slovy (prikazy se pisou bez diakritiky)
+        String text = prikaz.trim().toLowerCase().replaceAll("\\s+", " ");
 
-    zemrelVTomtoTahu = false;
-    String vysledek = vykonej(text);
-    if (!BEZ_AUTOSAVE.contains(text)) {
-        String chyba = autosave();
-        if (chyba != null) vysledek += "\n" + chyba;
-    }
-    return vysledek;
+        zemrelVTomtoTahu = false;
+        String vysledek = vykonej(text);
+        if (!BEZ_AUTOSAVE.contains(text)) {
+            String chyba = autosave();
+            if (chyba != null) vysledek += "\n" + chyba;
+        }
+        return vysledek;
     }
 
     private String autosave() {
         // Po smrti nechame v autosave stav pred osudnym tahem, hrac se k nemu muze vratit.
-        // Rozsviceny majak znamena konec hry, ten uz se neuklada.
-        if (zemrelVTomtoTahu || stav.isSvetloZapnute()) return null;
+        // Skoncena hra (majak sviti nebo alternativni konec) uz se neuklada.
+        if (zemrelVTomtoTahu || stav.jeKonecHry()) return null;
         String obsah = ukladani.prevedNaText(stav);
         if (obsah.equals(posledniAutosave)) return null;
         try {
@@ -108,101 +111,124 @@ public class HerniSvet {
     }
 
     private String vykonej(String text) {
-    if (text.equals("konec")) return "konec hry.";
-    if (text.equals("nacti autosave")) return nacti(souborAutosave, "Hra nactena z autosave.");
-    if (text.equals("nacti")) return nacti(souborUlozeni, "Hra nactena.");
-    if (text.equals("nova")) return novaHra();
-    if (text.equals("uloz")) return uloz();
-    if (text.equals("prohledni")) return prohledni();
-    if (text.equals("inventar")) return Inventar();
-    if (text.equals("ukoly")) return pravidla.ukoly(stav);
-    if (text.equals("napoveda")) return napoveda();
-    if (text.equals("mluv strazce")) return pravidla.mluv(stav);
-    if (text.equals("mluv")) return "Napis napr. mluv strazce.";
-    if (text.equals("aktivuj svetlo")) return pravidla.aktivujSvetlo(stav);
-    if (text.startsWith("jdi ")) return jdi(text.substring(4));
-    if (text.equals("jdi")) return "Napis napr. 'jdi sever'.";
-    if (text.startsWith("vezmi ")) return vezmi(text.substring(6));
-    if (text.equals("vezmi")) return "Napis napr. vezmi denik.";
-    if (text.startsWith("poloz ")) return poloz(text.substring(6));
-    if (text.equals("poloz")) return "Napis napr. poloz denik.";
-    if (text.startsWith("pouzij ")) return pouzij(text.substring(7));
-    if (text.equals("pouzij")) return "Napis napr. pouzij klic dvere.";
-    return "Neznamy prikaz. Zadej 'napoveda'.";
+        // Prikaz rozdelime na prvni slovo a zbytek: "pouzij klic dvere" -> "pouzij" a "klic dvere".
+        String[] slova = text.split(" ", 2);
+        String nazevPrikazu = slova[0];
+        String argument = "";
+        if (slova.length > 1) argument = slova[1];
+
+        if (BEZ_ARGUMENTU.contains(nazevPrikazu) && !argument.isEmpty()) {
+            return "Příkaz '" + nazevPrikazu + "' se píše bez dalších slov.";
+        }
+
+        switch (nazevPrikazu) {
+            case "nova": return novaHra();
+            case "uloz": return uloz();
+            case "konec": return "Konec hry.";
+            case "prohledni": return prohledni();
+            case "inventar": return inventar();
+            case "ukoly": return pravidla.ukoly(stav);
+            case "prikazy": return prikazy();
+            case "napoveda": return napoveda();
+            case "nacti":
+                if (argument.isEmpty()) return nacti(souborUlozeni, "Hra načtena.");
+                if (argument.equals("autosave")) return nacti(souborAutosave, "Hra načtena z autosave.");
+                return "Napiš 'nacti' nebo 'nacti autosave'.";
+            case "jdi":
+                if (argument.isEmpty()) return "Napiš např. 'jdi sklad'.";
+                return jdi(argument);
+            case "vezmi":
+                if (argument.isEmpty()) return "Napiš např. 'vezmi denik'.";
+                return vezmi(argument);
+            case "poloz":
+                if (argument.isEmpty()) return "Napiš např. 'poloz denik'.";
+                return poloz(argument);
+            case "pouzij":
+                if (argument.isEmpty()) return "Napiš např. 'pouzij klic dvere'.";
+                return pouzij(argument);
+            case "mluv":
+                if (argument.isEmpty()) return "Napiš např. 'mluv strazce'.";
+                if (argument.equals("strazce")) return pravidla.mluv(stav);
+                return "Taková postava tu není.";
+            case "aktivuj":
+                if (argument.equals("svetlo")) return pravidla.aktivujSvetlo(stav);
+                return "Napiš 'aktivuj svetlo'.";
+            default:
+                return "Neznámý příkaz. Zadej 'prikazy' nebo 'napoveda'.";
+        }
     }
 
-    public String jdi(String smer) {
-        Lokalita aktualni = najdiLokalitu(stav.getHrac().getPozice());
-        TypLokality kam = aktualni.getVychod(smer);
-        if (kam == null) return "Timto smerem cesta nevede.";
+    public String jdi(String kam) {
+        Lokalita aktualni = lokality.get(stav.getHrac().getPozice());
+        Lokalita cil = najdiLokalitu(kam);
+        if (cil == null) return "Takové místo neznám.";
+        if (cil == aktualni) return "Tady už jsi.";
+        if (!aktualni.sousediS(cil.getTyp())) return "Odsud se tam přímo nedostaneš.";
 
-        TypLokality odkud = aktualni.getTyp();
-        // Kontrola validity dveri strojovny
-        if (((odkud == TypLokality.DILNA && kam == TypLokality.STROJOVNA)
-                || (odkud == TypLokality.STROJOVNA && kam == TypLokality.DILNA))
-                && !stav.isDvereOdemcene()) {
-            return "Dvere do strojovny jsou zamcene.";
-        }
+        String prekazka = pravidla.prekazkaNaCeste(stav, aktualni.getTyp(), cil.getTyp());
+        if (prekazka != null) return prekazka;
 
-        // kontrola proudu
-        if (((odkud == TypLokality.STROJOVNA && kam == TypLokality.VEZ)
-                || (odkud == TypLokality.VEZ && kam == TypLokality.STROJOVNA))
-                && !stav.isProudZapnuty()) {
-            return "Do veze zatim nemuzes, nefunguje proud.";
-        }
-        stav.getHrac().setPozice(kam);
+        stav.getHrac().setPozice(cil.getTyp());
         return prohledni();
     }
 
+    // Lokalitu lze zadat slovem z lokality.txt ("majak") i jejim ID ("vez").
+    private Lokalita najdiLokalitu(String nazev) {
+        return lokality.values().stream()
+                .filter(l -> l.getPrikaz().equals(nazev) || l.getTyp().name().equalsIgnoreCase(nazev))
+                .findFirst()
+                .orElse(null);
+    }
+
     public String prohledni() {
-        Lokalita lokalita = najdiLokalitu(stav.getHrac().getPozice());
-        String vysledek = "\n== " + lokalita.getNazev() + " ===\n" + lokalita.getPopis();
-        for (Predmet predmet : stav.getPredmety()) {
-            if (predmet.getUmisteni().equals(stav.getHrac().getPozice().name())) {
-                vysledek += "\nLezi tu " + predmet.getNazev();
-            }
+        TypLokality pozice = stav.getHrac().getPozice();
+        Lokalita lokalita = lokality.get(pozice);
+        String vysledek = "\n=== " + lokalita.getNazev() + " ===\n" + lokalita.getPopis(stav.isProudZapnuty());
+
+        String predmetyTu = stav.getPredmety().stream()
+                .filter(p -> p.jeVMistnosti(pozice))
+                .map(Predmet::getNazev)
+                .collect(Collectors.joining(", "));
+        if (!predmetyTu.isEmpty()) vysledek += "\nLeží tu: " + predmetyTu;
+        if (!lokalita.getObjekty().isEmpty()) vysledek += "\nJe zde: " + String.join(", ", lokalita.getObjekty());
+
+        ArrayList<String> vychody = new ArrayList<>();
+        for (TypLokality soused : lokalita.getSousedi()) {
+            String vychod = lokality.get(soused).getPrikaz();
+            if (pravidla.prekazkaNaCeste(stav, pozice, soused) != null) vychod += " (zatím nelze projít)";
+            vychody.add(vychod);
         }
-        if (stav.getHrac().getPozice() == TypLokality.DOMEK) vysledek += "\nJe zde strazce.";
-        if (stav.getHrac().getPozice() == TypLokality.STROJOVNA) vysledek += "\nJe zde rozvadec.";
-        if (stav.getHrac().getPozice() == TypLokality.VEZ) vysledek += "\nJe zde ovladac svetla.";
-        vysledek += "\n" + lokalita.vypisVychody();
-        if (stav.getHrac().getPozice() == TypLokality.DILNA && !stav.isDvereOdemcene()) {
-            vysledek += " (vychod: zamcene dvere)";
-        }
-        if (stav.getHrac().getPozice() == TypLokality.STROJOVNA && !stav.isProudZapnuty()) {
-            vysledek += " (sever: bez proudu)";
-        }
+        vysledek += "\nVýchody: " + String.join(", ", vychody);
         return vysledek;
     }
 
-    private String vezmi(String id) {
-    Predmet predmet = stav.najdiPredmet(id);
-    if (predmet == null || !predmet.getUmisteni().equals(stav.getHrac().getPozice().name())) {
-        return "Tento predmet tu neni.";
-    }
-    if (predmet instanceof NebezpecnyPredmet nebezpecny) {
-        if (nebezpecny.getAktivace().equals("vezmi")) {
+    private String vezmi(String jmeno) {
+        Predmet predmet = stav.najdiPredmet(jmeno);
+        if (predmet == null || !predmet.jeVMistnosti(stav.getHrac().getPozice())) {
+            return "Tento předmět tu není.";
+        }
+        if (predmet instanceof NebezpecnyPredmet nebezpecny && nebezpecny.getAktivace().equals("vezmi")) {
             stav.setMrtvy(true);
             return restartPoSmrti(nebezpecny.getZprava());
         }
-    }
-    if (!stav.getHrac().vezmi(predmet)) return "Predmet nelze sebrat.";
-    return "Sebral jsi: " + predmet.getNazev() + ".";
-    }
-
-    private String poloz(String id) {
-        if (!stav.getHrac().poloz(id)) return "Tento predmet nemas.";
-        return "Poloil jsi: " + id + ".";
+        if (!stav.getHrac().vezmi(predmet)) return "Předmět nelze sebrat.";
+        return "Sebral jsi: " + predmet.getNazev() + ".";
     }
 
-    private String Inventar() {
-    if (stav.getHrac().getInventar().isEmpty()) return "Inventar je prazdny.";
-    String vysledek = "Inventar: ";
-    for (Predmet predmet : stav.getHrac().getInventar()) {
-        vysledek += "\n " + predmet.getNazev();
+    private String poloz(String jmeno) {
+        Predmet predmet = stav.najdiPredmet(jmeno);
+        if (predmet == null || !stav.getHrac().poloz(predmet.getId())) return "Tento předmět nemáš.";
+        return "Položil jsi: " + predmet.getNazev() + ".";
     }
-    return vysledek;
-}
+
+    private String inventar() {
+        if (stav.getHrac().getInventar().isEmpty()) return "Inventář je prázdný.";
+        String vysledek = "Inventář:";
+        for (Predmet predmet : stav.getHrac().getInventar()) {
+            vysledek += "\n " + predmet.getNazev() + " - " + predmet.getPopis();
+        }
+        return vysledek;
+    }
 
     private String pouzij(String zadani) {
         String zprava = pravidla.pouzij(stav, zadani);
@@ -214,27 +240,27 @@ public class HerniSvet {
         zemrelVTomtoTahu = true;
         try {
             nastavStav(HerniStav.novaHra());
-            return zprava + "\nZemrel jsi. Zacinas znovu v pristavu.";
-        } catch(IOException e) {
-            return zprava + "\nNepodarilo se obnovit svet: " + e.getMessage();
+            return zprava + "\nZemřel jsi. Začínáš znovu v přístavu.";
+        } catch (IOException e) {
+            return zprava + "\nNepodařilo se obnovit svět: " + e.getMessage();
         }
     }
 
     private String novaHra() {
         try {
             nastavStav(HerniStav.novaHra());
-            return "Nova hra.\n" + prohledni();
-        } catch(IOException e) {
-            return "Nova hra se nepodarila: " + e.getMessage();
+            return "Nová hra.\n" + prohledni();
+        } catch (IOException e) {
+            return "Nová hra se nepodařila: " + e.getMessage();
         }
     }
 
     private String uloz() {
         try {
             ukladani.uloz(stav, souborUlozeni);
-            return "Hra ulozena.";
-        } catch(IOException e) {
-            return "Hru nelze ulozit: " + e.getMessage();
+            return "Hra uložena.";
+        } catch (IOException e) {
+            return "Hru nelze uložit: " + e.getMessage();
         }
     }
 
@@ -243,22 +269,69 @@ public class HerniSvet {
             HerniStav nacteny = ukladani.nacti(soubor);
             nastavStav(nacteny);
             return zprava + "\n" + prohledni();
-        } catch(IOException e) {
-            return "Hru nelze nacist: " + e.getMessage();
+        } catch (IOException e) {
+            return "Hru nelze načíst: " + e.getMessage();
         }
     }
 
+    // Vsechny prikazy hry rozdelene do skupin.
+    private String prikazy() {
+        String vysledek = "Pohyb:";
+        for (TypLokality typ : TypLokality.values()) {
+            vysledek += "\n   * jdi " + lokality.get(typ).getPrikaz();
+        }
+        vysledek += ODDELOVAC + "Interakce:"
+                + "\n   * prohledni"
+                + "\n   * vezmi <předmět>"
+                + "\n   * poloz <předmět>"
+                + "\n   * pouzij <předmět> <cíl>"
+                + "\n   * mluv <postava>"
+                + "\n   * aktivuj svetlo";
+        vysledek += ODDELOVAC + "Informace:"
+                + "\n   * inventar"
+                + "\n   * ukoly"
+                + "\n   * napoveda (co se dá dělat tady)"
+                + "\n   * prikazy";
+        vysledek += ODDELOVAC + "Hra:"
+                + "\n   * uloz"
+                + "\n   * nacti"
+                + "\n   * nacti autosave"
+                + "\n   * nova"
+                + "\n   * konec"
+                + "\nHra se po každém tahu automaticky ukládá do autosave.";
+        return vysledek;
+    }
+
+    // Co konkretne muze hrac udelat v aktualni lokalite.
     private String napoveda() {
-        return "Prikazy: 'nova', 'jdi sever'(jih/vychod/zapad), 'prohledni' \n 'vezmi predmet', 'poloz predmet', "
-                + "'inventar', 'mluv strazce' \n 'pouzij predmet cil', 'aktivuj svetlo', 'ukoly', 'uloz' \n 'nacti', 'nacti autosave', 'napoveda', 'konec'"
-                + "\n Hra se po kazdem tahu automaticky uklada do autosave.";
-    }
+        TypLokality pozice = stav.getHrac().getPozice();
+        Lokalita lokalita = lokality.get(pozice);
 
-
-    private Lokalita najdiLokalitu(TypLokality typ) {
-        for (Lokalita lokalita : lokality) {
-            if (lokalita.getTyp() == typ) return lokalita;
+        String vysledek = "Pohyb:";
+        for (TypLokality soused : lokalita.getSousedi()) {
+            if (pravidla.prekazkaNaCeste(stav, pozice, soused) == null) {
+                vysledek += "\n   * jdi " + lokality.get(soused).getPrikaz();
+            }
         }
-        throw new IllegalStateException("Chybi lokalita: " + typ);
+
+        vysledek += ODDELOVAC + "Interakce:\n   * prohledni";
+        for (Predmet predmet : stav.getPredmety()) {
+            if (predmet.jeVMistnosti(pozice)) vysledek += "\n   * vezmi " + predmet.getId();
+        }
+        for (Predmet predmet : stav.getHrac().getInventar()) {
+            vysledek += "\n   * poloz " + predmet.getId();
+        }
+        for (Predmet predmet : stav.getHrac().getInventar()) {
+            vysledek += "\n   * pouzij " + predmet.getId();
+        }
+
+        if (lokalita.maObjekt("strážce") || lokalita.maObjekt("ovladač světla")) {
+            vysledek += ODDELOVAC + "Postavy a objekty:";
+            if (lokalita.maObjekt("strážce")) vysledek += "\n   * mluv strazce";
+            if (lokalita.maObjekt("ovladač světla")) vysledek += "\n   * aktivuj svetlo";
+        }
+
+        vysledek += ODDELOVAC + "Informace:\n   * inventar\n   * ukoly\n   * prikazy";
+        return vysledek;
     }
 }

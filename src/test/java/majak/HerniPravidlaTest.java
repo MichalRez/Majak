@@ -15,11 +15,11 @@ public class HerniPravidlaTest {
         stav.getHrac().setPozice(TypLokality.SKLAD);
         stav.getHrac().vezmi(stav.najdiPredmet("denik"));
         stav.getHrac().setPozice(TypLokality.DOMEK);
-        assertTrue(pravidla.pouzij(stav, "denik strazce").contains("klic"));
+        assertTrue(pravidla.pouzij(stav, "denik strazce").contains("klíč"));
         assertTrue(stav.getHrac().maPredmet("klic"));
         assertFalse(stav.getHrac().maPredmet("denik"));
         assertEquals("SPLNENY", stav.getUkolStrazce().getStav());
-        assertEquals("Denik jsi uz predal.", pravidla.pouzij(stav, "denik strazce"));
+        assertEquals("Deník jsi už předal.", pravidla.pouzij(stav, "denik strazce"));
         assertEquals(1, stav.getHrac().getInventar().size());
     }
 
@@ -27,7 +27,7 @@ public class HerniPravidlaTest {
     void dvereNeotevruBezKlice() throws IOException {
         HerniStav stav = HerniStav.novaHra();
         stav.getHrac().setPozice(TypLokality.DILNA);
-        assertEquals("Tento predmet nemas.", new HerniPravidla().pouzij(stav, "klic dvere"));
+        assertEquals("Tento předmět nemáš.", new HerniPravidla().pouzij(stav, "klic dvere"));
         assertFalse(stav.isDvereOdemcene());
     }
 
@@ -41,7 +41,7 @@ public class HerniPravidlaTest {
         pravidla.pouzij(stav, "pojistka rozvadec");
         assertTrue(stav.isProudZapnuty());
         assertFalse(stav.getHrac().maPredmet("pojistka"));
-        assertEquals("Proud uz funguje.", pravidla.pouzij(stav, "pojistka rozvadec"));
+        assertEquals("Proud už funguje.", pravidla.pouzij(stav, "pojistka rozvadec"));
     }
 
     @Test
@@ -53,14 +53,16 @@ public class HerniPravidlaTest {
     }
 
     @Test
-    void svetliceZachraniLodAleNeniVyhrou() throws IOException {
+    void svetliceUkonciHruAlternativnimKoncem() throws IOException {
         HerniStav stav = HerniStav.novaHra();
         stav.getHrac().setPozice(TypLokality.VEZ);
         stav.getHrac().vezmi(stav.najdiPredmet("svetlice"));
         String odpoved = new HerniPravidla().pouzij(stav, "svetlice");
-        assertTrue(odpoved.contains("Lod"));
-        assertTrue(stav.isMrtvy());
+        assertTrue(odpoved.contains("ALTERNATIVNÍ KONEC"));
+        // hrac se nevraci na start, hra konci
+        assertFalse(stav.isMrtvy());
         assertTrue(stav.isAlternativniKonec());
+        assertTrue(stav.jeKonecHry());
         assertFalse(stav.isSvetloZapnute());
     }
 }

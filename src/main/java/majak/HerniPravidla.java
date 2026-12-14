@@ -7,73 +7,101 @@ public class HerniPravidla {
         return strazce.promluv(stav);
     }
 
+    // Vrati duvod, proc mezi dvema sousednimi lokalitami nejde projit, nebo null, kdyz je cesta volna.
+    public String prekazkaNaCeste(HerniStav stav, TypLokality odkud, TypLokality kam) {
+        if (jeCestaMezi(odkud, kam, TypLokality.DILNA, TypLokality.STROJOVNA) && !stav.isDvereOdemcene()) {
+            return "Dveře do strojovny jsou zamčené.";
+        }
+        if (jeCestaMezi(odkud, kam, TypLokality.STROJOVNA, TypLokality.VEZ) && !stav.isProudZapnuty()) {
+            return "Do věže zatím nemůžeš, nefunguje proud.";
+        }
+        return null;
+    }
+
+    // Cesty jsou obousmerne, proto kontrolujeme oba smery.
+    private boolean jeCestaMezi(TypLokality odkud, TypLokality kam, TypLokality a, TypLokality b) {
+        return (odkud == a && kam == b) || (odkud == b && kam == a);
+    }
+
     public String pouzij(HerniStav stav, String zadani) {
         if (zadani.equals("denik strazce")) return strazce.prijmiDenik(stav);
 
         if (zadani.equals("klic dvere")) {
-            if (stav.getHrac().getPozice() != TypLokality.DILNA) return "Dvere zde nejsou.";
-            if (stav.isDvereOdemcene()) return "Dvere uz jsou odemcene.";
-            if (!stav.getHrac().maPredmet("klic")) return "Tento predmet nemas.";
+            if (stav.getHrac().getPozice() != TypLokality.DILNA) return "Dveře zde nejsou.";
+            if (stav.isDvereOdemcene()) return "Dveře už jsou odemčené.";
+            if (!stav.getHrac().maPredmet("klic")) return "Tento předmět nemáš.";
             stav.setDvereOdemcene(true);
-            return "Odemkl jsi dvere do strojovny.";
+            return "Odemkl jsi dveře do strojovny.";
         }
 
         if (zadani.equals("pojistka rozvadec")) {
-            if (stav.getHrac().getPozice() != TypLokality.STROJOVNA) return "Rozvadec zde neni.";
-            if (stav.isProudZapnuty()) return "Proud uz funguje.";
-            if (!stav.getHrac().maPredmet("pojistka")) return "Tento predmet nemas.";
+            if (stav.getHrac().getPozice() != TypLokality.STROJOVNA) return "Rozvaděč zde není.";
+            if (stav.isProudZapnuty()) return "Proud už funguje.";
+            if (!stav.getHrac().maPredmet("pojistka")) return "Tento předmět nemáš.";
             stav.getHrac().odeber("pojistka");
             stav.setProudZapnuty(true);
-            return "Pojistka vlozena. Napajeni obnoveno. Cesta do veze je volna.";
+            return "Pojistka vložena. Napájení obnoveno. Cesta do věže je volná.";
         }
 
-        if (zadani.equals("lahev rumu")) {
-            if (!stav.getHrac().maPredmet("lahev rumu")) return "Tento predmet nemas.";
-            NebezpecnyPredmet rum = (NebezpecnyPredmet) stav.najdiPredmet("lahev rumu");
-            stav.setMrtvy(true);
-            return rum.getZprava();
-        }
-
-        if (zadani.equals("svetlice")) {
-            if (stav.getHrac().getPozice() != TypLokality.VEZ) return "Svetlici muzes zapalit jen na vezi.";
-            if (!stav.getHrac().maPredmet("svetlice")) return "Tento predmet nemas.";
-            NebezpecnyPredmet svetlice = (NebezpecnyPredmet) stav.najdiPredmet("svetlice");
-            stav.setAlternativniKonec(true);
-            stav.setMrtvy(true);
-            return svetlice.getZprava() + " (Alternativni konec.)";
+        // Nebezpecne predmety: zadani zacina ID predmetu a za nim muze byt cil, napr. "baterie rozvadec".
+        for (Predmet predmet : stav.getPredmety()) {
+            String id = predmet.getId();
+            if (predmet instanceof NebezpecnyPredmet nebezpecny
+                    && (zadani.equals(id) || zadani.startsWith(id + " "))) {
+                String cil = zadani.substring(id.length()).trim();
+                return pouzijNebezpecny(stav, nebezpecny, cil);
+            }
         }
 
         if (zadani.equals("denik") || zadani.equals("klic") || zadani.equals("pojistka")) {
-            return "Musis zadat i cil pouziti.";
+            return "Musíš zadat i cíl použití.";
         }
-        return "Tento predmet nelze takto pouzit.";
+        return "Tento předmět nelze takto použít.";
+    }
+
+    private String pouzijNebezpecny(HerniStav stav, NebezpecnyPredmet predmet, String cil) {
+        if (!stav.getHrac().maPredmet(predmet.getId())) return "Tento předmět nemáš.";
+        if (!predmet.getAktivace().equals("pouzij")) return "Tento předmět nelze použít.";
+        if (!predmet.getCil().equals(cil)) {
+            if (cil.isEmpty()) return "Musíš zadat i cíl použití.";
+            return "Tento předmět nelze takto použít.";
+        }
+        if (!predmet.muzeSeSpustit(stav)) return predmet.getZpravaNeskodna();
+
+        // Svetlice je alternativni konec: hrac zemre, ale lod zachrani, takze hra konci (zadny restart).
+        if (predmet.getId().equals("svetlice")) {
+            stav.setAlternativniKonec(true);
+            return predmet.getZprava() + "\nZemřel jsi, ale loď je zachráněna. ALTERNATIVNÍ KONEC.";
+        }
+        stav.setMrtvy(true);
+        return predmet.getZprava();
     }
 
     public String aktivujSvetlo(HerniStav stav) {
         if (stav.getHrac().getPozice() != TypLokality.VEZ) {
-            return "Ovladac svetla neni tady.";
+            return "Ovladač světla není tady.";
         }
-        if (!stav.isProudZapnuty()) return "Nejprve musis obnovit proud.";
-        if (stav.isSvetloZapnute()) return "Majak uz sviti.";
+        if (!stav.isProudZapnuty()) return "Nejprve musíš obnovit proud.";
+        if (stav.isSvetloZapnute()) return "Maják už svítí.";
         stav.setSvetloZapnute(true);
-        return "Majak se rozsvitil. Lod bezpecne proplouva. Vyhral jsi!";
+        return "Maják se rozsvítil. Loď bezpečně proplouvá. Vyhrál jsi!";
     }
 
     public String ukoly(HerniStav stav) {
-        String vysledek = "Hlavni ukol: Rozsvit majak. ";
+        String vysledek = "Hlavní úkol: Rozsviť maják. ";
         if (!stav.getUkolStrazce().getStav().equals("SPLNENY")) {
-            vysledek += "Dalsi krok: ziskej klic od strazce.";
+            vysledek += "Další krok: získej klíč od strážce.";
         } else if (!stav.isDvereOdemcene()) {
-            vysledek += "Dalsi krok: odemkni dvere v dilne.";
+            vysledek += "Další krok: odemkni dveře v dílně.";
         } else if (!stav.isProudZapnuty()) {
-            vysledek += "Dalsi krok: vloz pojistku do rozvadece.";
+            vysledek += "Další krok: vlož pojistku do rozvaděče.";
         } else if (!stav.isSvetloZapnute()) {
-            vysledek += "Dalsi krok: aktivuj svetlo ve vezi.";
+            vysledek += "Další krok: aktivuj světlo ve věži.";
         } else {
-            vysledek += "SPLNENO.";
+            vysledek += "SPLNĚNO.";
         }
         if (!stav.getUkolStrazce().getStav().equals("NEZNAMY")) {
-            vysledek += "\nUkol strazce: " + stav.getUkolStrazce().getStav();
+            vysledek += "\nÚkol strážce (" + stav.getUkolStrazce().getNazev() + "): " + stav.getUkolStrazce().getPopisStavu();
         }
         return vysledek;
     }
