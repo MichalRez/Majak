@@ -1,6 +1,5 @@
 # ID;NAZEV;POPIS;UMISTENI;TYP;AKTIVACE;CIL;PODMINKA;ZPRAVA;ZPRAVA_NESKODNA
-# ID je slovo pro prikazy (bez diakritiky), NAZEV se zobrazuje hraci.
-# Bezne predmety vyplni jen prvnich 5 sloupcu.
+# ID je prikaz
 # Nebezpecne predmety: AKTIVACE = vezmi / pouzij, CIL = povinny cil pro pouzij (napr. rozvadec),
 # PODMINKA = prazdna (vzdy), PROUD (jen se zapnutym proudem) nebo lokalita, kde se past spusti.
 # ZPRAVA = text pri smrti, ZPRAVA_NESKODNA = text, kdyz podminka splnena neni.
