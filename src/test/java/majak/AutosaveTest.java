@@ -49,14 +49,14 @@ public class AutosaveTest {
     @Test
     void smrtNeprepiseAutosave() throws IOException {
         hra.provedPrikaz("jdi domek");
-        hra.provedPrikaz("vezmi lahev rumu");
-        String vysledek = hra.provedPrikaz("pouzij lahev rumu");
+        hra.provedPrikaz("vezmi lahev");
+        String vysledek = hra.provedPrikaz("pouzij lahev");
         assertTrue(vysledek.contains("Zemřel jsi"));
 
         // v autosave zustal stav tesne pred smrti
         HerniStav ulozeny = new UkladaniHry().nacti(autosave);
         assertEquals(TypLokality.DOMEK, ulozeny.getHrac().getPozice());
-        assertTrue(ulozeny.getHrac().maPredmet("lahev rumu"));
+        assertTrue(ulozeny.getHrac().maPredmet("lahev"));
     }
 
     @Test

@@ -26,7 +26,7 @@ public class HerniStav {
     public Ukol getUkolStrazce() { return ukolStrazce; }
     public ArrayList<Predmet> getPredmety() { return new ArrayList<>(predmety); }
 
-    // Predmet se hleda podle ID z predmety.txt, napr. "varic" nebo "lahev rumu".
+    // Predmet se hleda podle ID z predmety.txt, napr. "varic" nebo "lahev".
     public Predmet najdiPredmet(String id) {
         for (Predmet predmet : predmety) {
             if (predmet.getId().equalsIgnoreCase(id)) return predmet;
