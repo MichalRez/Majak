@@ -1,6 +1,5 @@
 package majak;
 
-// Predmet, ktery hrace zabije. Spusti se bud sebranim ("vezmi"), nebo pouzitim ("pouzij").
 public class NebezpecnyPredmet extends Predmet {
     private final String aktivace;
     private final String cil;
